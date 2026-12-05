@@ -300,6 +300,31 @@
     return { x: ix + 4, y: sy + 6, w: iw - 8, h: bot - sy - 10 };
   }
 
+  /* BREATHING (Daniel, 5 Dec 2026: "You don't even see the lungs breathing and moving, like, inspiring and expiring", where the words
+     said that carbon dioxide leaves in expired air). A breath lasts 5 s, 12 a minute, a body at rest: 2 s in, 3 s out.
+     breath(t): v, how full the lungs are (0 to 1); into, how far inspiration has gone; out, how far expiration has gone (0 while the
+     lungs fill). lungs(c, B, v, alpha): the lungs drawn larger as they fill, more downwards than sideways (the diaphragm), about the
+     top of the chest. puff(c, B, P, t, size, alpha, occ): the carbon dioxide in the air of the lungs. It collects in the airways of
+     one lung while the lungs fill (it has diffused there from the blood, whose own particles end at that place), and it is carried
+     up the trachea and out ONLY while the lungs empty: R.breathOut, the model's own airways. Nothing moves out during inspiration. */
+  var BREATH = 5;
+  function breath(t) { var q = ((t % BREATH) + BREATH) % BREATH; return q < 2 ? { v: ease(q / 2), into: q / 2, out: 0 } : { v: 1 - ease((q - 2) / 3), into: 1, out: (q - 2) / 3 }; }
+  /* with the lungs, their airways (the trachea and its branches), lit by `air`: the way the expired air takes */
+  function lungs(c, B, v, al, air) { B.scaled(c, 'lungs', 1 + .04 * v, 1 + .075 * v, 419, 330, al); if (air > .01) B.draw(c, [['airways', air]]); }
+  function puff(c, B, P, t, size, al, occ) {
+    /* five molecules, not evenly spaced and not in one line (a row of equal beads read as a string): each keeps its own place across
+       the airway's width */
+    var b = breath(t), rt = R.breathOut, U0 = [.02, .075, .16, .205, .3], SIDE = [-.9, .8, -.2, 1, -.7];
+    for (var i = 0; i < 5; i++) {
+      var u = U0[i] + b.out * 1.3; if (u >= 1) continue;
+      var a = b.out > 0 ? Math.min(1, (1 - u) * 14) : seg(b.into, .15 + i * .12, .45 + i * .12), p = B.to(rt.at(u)), q = B.to(rt.at(Math.min(1, u + .01)));
+      var dx = q[0] - p[0], dy = q[1] - p[1], dl = Math.hypot(dx, dy) || 1, w = 3.2 * B.k * SIDE[i];
+      p = [p[0] - dy / dl * w, p[1] + dx / dl * w];
+      if (occ) occ.push(p);
+      P.co2(c, p[0], p[1], size, a * al);
+    }
+  }
+
   global.ExArt = { Body: Body, onBody: onBody, R: R, EXTRA: EXTRA, spark: spark, panel: panel, callout: callout, scatter: scatter, TISSUE: TISSUE,
-    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel };
+    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff };
 })(window);

@@ -65,41 +65,65 @@
   function drop(c, x, y, s, a) { if (a <= .01) return; c.save(); c.globalAlpha *= a; c.fillStyle = '#E9D46A'; c.strokeStyle = '#8A6A12'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, s * .8, s, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
 
   /* =============================================================== 1. Excreted or egested? (station `excreted`) */
+  /* One waste product at a time, each from where it forms to where it leaves (Daniel, 5 Dec 2026, the lab live that day: "the first
+     time they're going to see this term, urea. And you don't even introduce what urea is ... where is urea being produced?"; "You
+     don't even see the lungs breathing"). Before, step 1 started both wastes at once, in two places, and the lungs stood still.
+       0  carbon dioxide forms in a respiring cell (the window) and enters the blood of the arm's vein
+       1  the blood carries it to the lungs; the lungs fill and empty, and carbon dioxide leaves only as they empty (A.breath, A.puff)
+       2  urea forms in a liver cell (the window: the liver film's own cell) and enters the blood
+       3  the blood carries it to both kidneys; then urine runs down both ureters
+       4  undigested food is egested; the lungs and the kidneys are lit and all three ways out are named, to compare them
+     One substance, one story: each is drawn only in its own steps (the cold reader, 5 Dec 2026: with all of them back in the last
+     step, urea stood under "lungs: excretion"). The urea travels in the model's own vessels, lit while it does (it passes the heart
+     and the lungs on its way, station 3's story: unlit, it read as urea going to the lungs), and each drop of urine holds urea. The breath's clock is set so that each
+     still of a step with carbon dioxide shows the lungs half emptied and the carbon dioxide on its way out. */
   L.add('exfilm', Film({
     title: 'Excreted or egested?',
-    aria: 'A real body. Carbon dioxide from respiring cells is carried to the lungs and leaves in expired air. Urea from the liver is carried to the kidneys and leaves in urine, with excess water and ions. Undigested food moves through the alimentary canal and leaves the body through the anus: it is egested, not excreted.',
+    aria: 'A real body. First, carbon dioxide: it forms in respiring cells, the blood carries it to the lungs, the lungs fill and empty, and it leaves in expired air. Then urea: it forms in the cells of the liver, the blood carries it to the kidneys, and it leaves in urine, with excess water and ions. Last, undigested food moves through the alimentary canal and leaves the body through the anus: it is egested, not excreted.',
     credit: BODY,
-    key: [['mito', 'mitochondrion', [0]], ['co2d', 'carbon dioxide', [0, 1, 2, 3]], ['ureaD', 'urea', [0, 2, 3]], ['urineL', 'urine', [2, 3]], ['foodF', 'undigested food', [3]]],
-    M: [0, 6, 14, 22, 30],
+    key: [['mito', 'mitochondrion', [0]], ['co2d', 'carbon dioxide', [0, 1]], ['ureaD', 'urea', [2, 3]], ['urineL', 'urine', [3]], ['foodF', 'undigested food', [4]]],
+    M: [0, 7, 17, 24, 33, 41],
     steps: [
-      { t: 0, h: 'Waste products of metabolism', p: [['ig', 'Inside cells, the chemical reactions of **metabolism** make **waste products**. **Aerobic respiration** in cells makes **carbon dioxide**; in the **liver**, excess amino acids form **urea**.']] },
-      { t: 6, h: 'Carbon dioxide: the lungs', p: [['ig', '**Carbon dioxide** is carried in the blood to the **lungs**, and leaves the body in **expired air**: it is **excreted** through the lungs.', 'card']] },
-      { t: 14, h: 'Urea, excess water and excess ions: the kidneys', p: [['ig', '**Urea** is carried in the blood to the **kidneys**. The kidneys **excrete** it, with **excess water** and **excess ions**, in **urine**.', 'card']] },
-      { t: 22, h: 'Egestion is not excretion', p: [['ig', 'Undigested food is removed from the body as **faeces**, through the **anus**: **egestion**. It was never inside a cell, so it is not a waste product of metabolism.', 'card'], ['bey', 'Faeces also carry excretory products, such as **bile pigments**, which the liver excretes in bile: they give faeces their colour.']] }
+      { t: 0, h: 'Carbon dioxide forms in cells', p: [['ig', 'Cells release energy by **aerobic respiration**. Aerobic respiration forms **carbon dioxide**, a waste product of metabolism. The carbon dioxide diffuses out of the cell and into the blood.', 'card']] },
+      { t: 7, h: 'Carbon dioxide leaves through the lungs', p: [['ig', 'The blood carries the **carbon dioxide** to the **lungs**. The carbon dioxide diffuses from the blood into the air in the alveoli, and leaves the body in **expired air**: carbon dioxide is **excreted** through the lungs.', 'card']] },
+      { t: 17, h: 'Urea forms in the liver', p: [['ig', '**Urea** is a waste product that contains nitrogen. Urea is formed in the **liver** from excess amino acids. Urea is **toxic**: it harms cells. So the body must excrete urea.', 'card']] },
+      { t: 24, h: 'Urea leaves through the kidneys', p: [['ig', 'The urea diffuses out of the liver cells into the blood, and the blood carries the **urea** to the **kidneys**. The kidneys **excrete** urea and excess water and ions, in **urine**.', 'card']] },
+      { t: 33, h: 'Egestion is not excretion', p: [['ig', 'Undigested food is removed from the body as **faeces**, through the **anus**: **egestion**. It was never inside a cell, so it is not a waste product of metabolism.', 'card'], ['bey', 'Faeces also carry excretory products, such as **bile pigments**, which the liver excretes in bile: they give faeces their colour.']] }
     ],
     make: function () {
       var W = 560, H = 600, WIN = { x0: 190, y0: 130, w: 460, h: 1010 }, B = A.Body(WIN, W, H), PN = { x: 22, y: 74, w: 170, h: 130 };
+      var LUNG = A.R.co2.marks.lung, BOFF = 8.5;   /* the breath's clock: inspiration starts at 8.5 s, as the carbon dioxide reaches the lungs */
       return clocks({
         W: W, H: H,
         fit: function (a) { W = a ? Math.max(460, Math.round(H * a)) : 560; this.W = W; B = A.Body(WIN, W, H); },
         draw: function (c, t) {
-          var amb = this.amb, s1 = t >= 6, s2 = t >= 14, s3 = t >= 22;
+          var amb = this.amb;
           screen(c, W, H, null, null, function () {
-            /* the gut stays quiet until egestion (step 4), so it never outshines the kidneys and the urea */
-            var g3 = fin(t, 22, .6);
-            /* the large intestine stays see-through in step 4, so the kidneys and the bladder are still seen beside it, and the faeces
-               are drawn under a second veil of its wall, inside it (the animator's review, 5 Dec 2026) */
+            /* the gut stays quiet until egestion (step 5), so it never outshines the kidneys and the urea */
+            var g3 = fin(t, 33, .6);
+            /* what is shown of each waste product: the carbon dioxide whole in its two steps, gone in the urea's two, faint in the last;
+               the urea whole in its step, faint in the last */
+            var fC = 1 - fin(t, 17, .6), fU = 1 - fin(t, 33, .6);
+            /* the lungs fill and empty while the carbon dioxide is followed: no motion that a step's words do not explain */
+            var br = span(t, 7, 17, 1), bt = amb - BOFF;
+            /* the large intestine stays see-through in the last step, so the kidneys and the bladder are still seen beside it, and the
+               faeces are drawn under a second veil of its wall, inside it (the animator's review, 5 Dec 2026) */
             /* the ureters and the urethra are empty tubes in a tissue colour, the urine shown only where it flows (the main session, 5 Dec
                2026: the model's yellow had read as tubes already full of urine, the fault fixed in the urine film) */
-            B.draw(c, [['base', 1], ['lungs', .75], ['heart', .5], ['bigart', .5], ['vc', .5], ['liver', .85], ['ureters', 1]]); B.paint(c, 'ureters', TISSUE, .92);
+            B.draw(c, [['base', 1]]);
+            A.lungs(c, B, A.breath(bt).v * br, .75, .8 * Math.min(1, fC) * fin(t, 7, .6));
+            /* the vessels the urea travels in are lit while it travels: the vena cava, the aorta and the renal arteries */
+            var gv = span(t, 24, 33);
+            B.draw(c, [['heart', .5], ['bigart', lerp(.5, .95, gv)], ['vc', lerp(.5, .95, gv)], ['renal', gv], ['liver', .85], ['ureters', 1]]); B.paint(c, 'ureters', TISSUE, .92);
             B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', TISSUE, .9);
             B.draw(c, [['stomach', .3], ['gut', lerp(.18, .42, g3)], ['colon', .22]]);
-            B.glow(c, 'lungs', '170,220,255', .16 * span(t, 6, 14));
-            var gk = span(t, 14, 22); B.glow(c, 'kidneys', '255,190,150', .16 * gk); B.glow(c, 'ureters', '255,200,170', .2 * gk);
+            B.glow(c, 'lungs', '170,220,255', .16 * Math.max(span(t, 7, 17), fin(t, 33, .6)));
+            B.glow(c, 'liver', '255,196,150', .2 * span(t, 17, 24));
+            var gk = span(t, 24, 33); B.glow(c, 'kidneys', '255,190,150', .16 * Math.max(gk, fin(t, 33, .6))); B.glow(c, 'ureters', '255,200,170', .2 * gk);
             B.glow(c, 'colon', '255,214,170', .14 * g3);
-            /* step 0: a window into a muscle cell, where respiration makes carbon dioxide, and the liver, where urea forms */
-            if (t < 6.5) {
-              var a0 = 1 - fin(t, 6); c.save(); c.globalAlpha = a0;
+            /* step 1: a window into a cell of the arm, where respiration forms carbon dioxide */
+            if (t < 7.5) {
+              var a0 = 1 - fin(t, 7); c.save(); c.globalAlpha = a0;
               A.callout(c, B.to([228, 520]), PN);
               A.panel(c, PN, function () {
                 /* a body cell, beige with its nucleus (never the red of a red blood cell) */
@@ -109,36 +133,62 @@
                 for (var i = 0; i < 6; i++) { var k = ((amb * .35 + i / 6) % 1), x = PN.x + PN.w * (.3 + .1 * (i % 3)) + k * PN.w * .5, y = PN.y + PN.h * (.38 + .12 * ((i * 2) % 3)); P.co2(c, Math.min(x, PN.x + PN.w - 8), y, 4.6, Math.min(1, k * 6, (1 - k) * 4)); }
               });
               c.restore();
-              /* in the liver, urea forms: three diamonds appear where the liver's name points */
-              [[-14, -10, 1.4], [12, 4, 2.4], [-2, 18, 3.4]].forEach(function (u) { var up = B.to([340 + u[0], 620 + u[1]]); P.urea(c, up[0], up[1], 7, seg(t, u[2], u[2] + .6) * a0); });
             }
-            /* carbon dioxide, on its route from the arm through the heart and the lungs, and out in expired air: the arm's vein is drawn
-               while the carbon dioxide travels in it (the model has no arm vessels: the independent review, 5 Dec 2026) */
-            B.tubes(c, .8 * (1 - fin(t, 14, .6)), ['veinL']);
-            var f1 = lerp(1, .35, fin(t, 14, .6)), f2 = lerp(1, .35, fin(t, 22, .6));
-            if (s1) along(c, B, A.R.co2, amb, 9, 36, function (cc, x, y, al) { P.co2(cc, x, y, 6, al * f1); }, 0, 1, 6, t);
-            /* urea into BOTH kidneys and urine down BOTH ureters (the educator's review, 5 Dec 2026: urea had entered one kidney while urine
-               left the other, and most of it sat in the heart and lungs, none in a kidney) */
-            if (s2) {
-              [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, amb, 6, 36, function (cc, x, y, al) { P.urea(cc, x, y, 7, al * f2); }, 0, 1, 14, t, [.93, 3]); });
-              [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, amb, 3, 16, function (cc, x, y, al) { drop(cc, x, y, 4.4, al * f2); }, 0, 1, 15, t); });
+            /* steps 3 and 4: a window into a cell of the liver, the liver film's own cell, with the blood above its wall. In step 3
+               four urea form in the cell, one after another, and stay there (the step's words: urea forms). At the start of step 4
+               each crosses to the blood through a gap of the capillary wall and is carried on with the plasma (its words: the urea
+               diffuses out of the liver cells into the blood); then the window closes and the urea is followed on the body */
+            if (t >= 17 && t < 28.6) {
+              var aw = span(t, 17, 28); c.save(); c.globalAlpha = aw;
+              A.callout(c, B.to([330, 598]), PN);
+              A.panel(c, PN, function () {
+                A.liverCell(c, PN.x, PN.y, PN.w, PN.h, .34, [.84, .76]);
+                var gap = Math.max(6, PN.w * .028), L0 = (PN.w + 24 - gap * 3) / 4, yPl = PN.y + 13;
+                for (var i = 0; i < 4; i++) {
+                  var j = i % 2, xg = PN.x - 12 + (j + 1) * L0 + j * gap + gap / 2, x0 = xg + (i < 2 ? -13 : 12), y0 = PN.y + PN.h * (i < 2 ? .64 : .82);
+                  var up = ease(seg(t, 24.2 + i * .45, 25.5 + i * .45)), on = seg(t, 25.5 + i * .45, 27.6 + i * .2);
+                  var x = lerp(x0, xg, Math.min(1, up * 2)) + on * (PN.x + PN.w - 9 - xg), y = lerp(y0, yPl, up);
+                  P.urea(c, x, y, 6.2, Math.min(fin(t, 18 + i * 1.2, .6), (1 - on) * 6));
+                }
+              });
+              c.restore();
             }
-            if (s3) along(c, B, A.R.faeces, amb, 9, 20, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 0, 1, 22, t);
+            /* carbon dioxide, on its route from the arm through the heart to the lungs: the arm's vein is drawn while the carbon dioxide
+               travels in it (the model has no arm vessels: the independent review, 5 Dec 2026). It enters the vein in step 1 and has
+               come as far as the shoulder when the step ends; in step 2 it goes on to the lungs, into their air, and out as they empty */
+            B.tubes(c, .8 * Math.min(1, fC) * fin(t, 2.4, .6), ['veinL']);
+            var front = t < 3 ? 0 : t < 7 ? .42 * ease((t - 3) / 4) : t < 9 ? .42 + .58 * (t - 7) / 2 : Math.min(2, 1 + (t - 9));
+            if (fC > .01 && front > 0) along(c, B, A.R.co2, amb, 9, 50, function (cc, x, y, al) { P.co2(cc, x, y, 6, al * fC); }, 0, LUNG, t - 2.5 * front, t);
+            if (fC > .01 && t >= BOFF) A.puff(c, B, P, bt, 6, fC, OCC);
+            /* each drop of urine holds urea: the urea is seen leaving in the urine (the cold reader: the pink urea had vanished at the
+               kidneys and plain yellow drops had left them, as if urea became something else) */
+            function urine(cc, x, y, al) { drop(cc, x, y, 5.2, al * fU); P.urea(cc, x, y, 2.7, al * fU); }
+            /* urea from the liver, in the liver's own vein (drawn: the model has none), into BOTH kidneys, and urine down BOTH ureters
+               once the urea has reached the kidneys (the educator's review, 5 Dec 2026: urea had entered one kidney while urine left the
+               other, and most of it sat in the heart and lungs, none in a kidney) */
+            B.tubes(c, .8 * fin(t, 17, .6), ['hepV']);
+            if (t >= 26 && fU > .01) {
+              [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, amb, 7, 40, function (cc, x, y, al) { P.urea(cc, x, y, 7, al * fU); }, 0, 1, 26, t, [.86, 4]); });
+              if (t >= 29) [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, amb, 3, 16, urine, 0, 1, 29, t); });
+            }
+            if (t >= 33) along(c, B, A.R.faeces, amb, 9, 20, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 0, 1, 33, t);
             if (g3 > .01) B.draw(c, [['colon', .3 * g3]]);
           });
         },
         labels: function (t) {
           var out = [];
-          if (t < 6) { out.push({ id: 'cell', text: 'a respiring cell: carbon dioxide forms', x: PN.x + PN.w * .5, y: PN.y + 6, side: 'T' }); out.push(nm(B, 'li', 'liver: urea forms', [340, 620], 'T')); }
-          if (t >= 6 && t < 14) { out.push(nm(B, 'lu', 'lungs', [296, 440], 'T')); out.push(nm(B, 'ea', 'expired air', [426, 176], 'T')); }
-          if (t >= 14 && t < 22) { out.push(nm(B, 'li2', 'liver', [340, 620], 'T')); out.push(nm(B, 'ki', 'kidneys', [496, 705], 'B')); out.push(nm(B, 'bl', 'bladder', [440, 985], 'B')); }
+          if (t < 7) { out.push({ id: 'cell', text: 'a respiring cell: carbon dioxide forms', x: PN.x + PN.w * .5, y: PN.y + 6, side: 'T' }); if (t >= 3) out.push(nm(B, 've', 'a vein: blood', [388, 392], 'T')); }
+          if (t >= 7 && t < 17) { out.push(nm(B, 'lu', 'lungs', [296, 440], 'T')); out.push(nm(B, 'ea', 'expired air', [426, 176], 'T')); }
+          if (t >= 17 && t < 28) out.push({ id: 'lcell', text: t < 24 ? 'a liver cell: urea forms' : 'a liver cell: urea enters the blood', x: PN.x + PN.w * .5, y: PN.y + 6, side: 'T' });
+          if (t >= 17 && t < 24) out.push(nm(B, 'li', 'liver', [352, 632], 'T'));
+          if (t >= 24 && t < 33) { out.push(nm(B, 'li', 'liver', [352, 632], 'T')); out.push(nm(B, 'ki', 'kidneys', [496, 705], 'B')); out.push(nm(B, 'bl', 'bladder', [440, 985], 'B')); }
           /* the last still names every way out, to compare excretion with egestion (the educator's review: it named only the gut): */
           /* three names, one for each way out; the large intestine is shown by the faeces along it (named too, the kidneys' line had
              crossed it) */
-          if (t >= 22) { out.push(nm(B, 'lu4', 'lungs: excretion', [296, 440], 'T')); out.push(nm(B, 'ki4', 'kidneys: excretion', [496, 705], 'B')); out.push(nm(B, 'an', 'anus: egestion', [405, 1046], 'B')); }   /* a little to the left: its line had run along the urethra's */
+          if (t >= 33) { out.push(nm(B, 'lu4', 'lungs: excretion', [296, 440], 'T')); out.push(nm(B, 'ki4', 'kidneys: excretion', [496, 705], 'B')); out.push(nm(B, 'an', 'anus: egestion', [405, 1046], 'B')); }   /* a little to the left: its line had run along the urethra's */
           return out;
         },
-        keyNow: function (t) { return t < 6 ? ['mito', 'co2d', 'ureaD'] : t < 14 ? ['co2d'] : t < 22 ? ['co2d', 'ureaD', 'urineL'] : ['co2d', 'ureaD', 'urineL', 'foodF']; }
+        keyNow: function (t) { return t < 7 ? ['mito', 'co2d'] : t < 17 ? ['co2d'] : t < 24 ? ['ureaD'] : t < 33 ? ['ureaD', 'urineL'] : ['foodF']; }
       });
     }
   }));
@@ -158,7 +208,7 @@
       { t: 7, h: 'Assimilation', p: [['ig', 'In a liver cell, some amino acids are joined to make a **protein**, such as **fibrinogen**, which enters the **blood plasma**: this is **assimilation**.']] },
       { t: 14, h: 'Deamination', p: [['ig', 'The other amino acids are **excess**. From each one the **nitrogen-containing part**, the **amino group**, is removed: **deamination**.'], ['bey', 'The amino group leaves as **ammonia**, which is toxic. The rest of each amino acid is **respired**, releasing energy and carbon dioxide, or converted to **glucose** or **fat**.']] },
       { t: 21, h: 'The amino groups become urea', p: [['ig', 'The liver cell converts the **nitrogen-containing parts** to **urea**.'], ['bey', 'Overall, two **ammonia** and one **carbon dioxide** make one urea and one water, in a cycle of reactions, the **urea cycle**, each step with its own enzyme.']] },
-      { t: 27, h: 'Urea enters the blood', p: [['ig', '**Urea** diffuses out of the liver cell into the **blood plasma**, which takes it to the **kidneys**.']] }
+      { t: 27, h: 'Urea enters the blood', p: [['ig', '**Urea** diffuses out of the liver cell into the **blood plasma**. The plasma carries the urea to the **kidneys**.']] }
     ],
     make: function () {
       var W = 600, H = 470, WIN = { x0: 260, y0: 500, w: 300, h: 470 }, B = A.Body(WIN, W * .36, H), PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 };
@@ -279,7 +329,7 @@
       { t: 0, h: 'Carried in the plasma', p: [['ig', '**Urea** is soluble: it is transported **dissolved in the blood plasma**.', 'card']] },
       { t: 6, h: 'From the liver to the kidneys', p: [['ig', 'From the **liver** the blood flows in the **hepatic vein** to the **vena cava**, the **heart**, the **lungs** and the heart again; the **aorta** and the **renal arteries** bring it to the **kidneys**.', 'card']] },
       { t: 15, h: 'Less urea in the renal vein', p: [['ig', 'The kidneys remove urea, so **renal vein** blood contains **less urea** than **renal artery** blood.', 'card'], ['bey', 'Each time the blood flows through a kidney, about a tenth of its urea is removed: compare the two equal volumes.']] },
-      { t: 22, h: 'Made and excreted all the time', p: [['ig', 'The **liver** forms urea all the time, and the **kidneys** excrete it all the time: its **concentration** in the blood stays low.', 'card']] }
+      { t: 22, h: 'Made and excreted all the time', p: [['ig', 'The **liver** forms urea all the time, and the **kidneys** excrete urea all the time: the urea **concentration** in the blood stays low.', 'card']] }
     ],
     make: function () {
       var W = 560, H = 560, WIN = { x0: 236, y0: 380, w: 400, h: 400 }, B = A.Body(WIN, W, H * .8);
@@ -328,7 +378,7 @@
             /* each window fades in and out in half a second, never cut in one frame; the two still windows and the last panel cross-fade */
             /* each window is tied by a dashed callout to the vessel it magnifies (the educator's review, 5 Dec 2026): step 1's to the vena
                cava, where the liver's urea enters the blood */
-            if (aw > .01) { var PW = { x: 18, y: yLow, w: W - 36 - KEYW, h: Hw }; c.save(); c.globalAlpha *= aw; A.callout(c, B.to([404, 640]), PW); win(c, PW, 12, amb, 'blood plasma (magnified)', false, 5); c.restore(); }
+            if (aw > .01) { var PW = { x: 18, y: yLow, w: W - 36 - KEYW, h: Hw }; c.save(); c.globalAlpha *= aw; A.callout(c, B.to([404, 640]), PW); win(c, PW, 12, amb, 'blood (magnified)', false, 5); c.restore(); }
             /* the two equal volumes, still, at the top: their urea can be counted (their names are below, on the kidney) */
             /* step 3's two windows: the renal vein's on the left, the renal artery's on the right, so their callouts, from the two vessels
                at the kidney's hilum on the picture's right, never cross */
@@ -443,9 +493,9 @@
     M: [0, 5, 10, 16, 22],
     steps: [
       { t: 0, h: 'A kidney cut lengthways', p: [['ig', 'The outer region is the **cortex**; the inner region is the **medulla**. Urine leaves the kidney through the **ureter**.'], ['bey', 'In the middle of the kidney, urine collects in a space, the **pelvis**, before it enters the ureter.']] },
-      { t: 5, h: 'A closer look', p: [['ig', 'One part of the kidney, from its surface to the medulla, is magnified.']] },
+      { t: 5, h: 'One part, magnified', p: [['ig', 'One part of the kidney, from its surface to the medulla, is magnified.']] },
       { t: 10, h: 'Where the nephrons are', p: [['ig', 'Each **nephron** starts in the **cortex**, with its **glomerulus**, and runs into the **medulla** and back to the cortex; its urine then flows through the medulla and leaves the kidney in the **ureter**.', 'card']] },
-      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here.']] }
+      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here: each dot is the glomerulus of one nephron.']] }
     ],
     make: function () {
       var W = 520, H = 560, ks = SA.load('kidney-section'), nb = SA.load('nephron-block');
@@ -556,13 +606,13 @@
     key: [['rbcD', 'red blood cell'], ['protein', 'protein'], ['gluH', 'glucose'], ['ureaD', 'urea'], ['ionS', 'ions (only a few drawn)'], ['carrier', 'carrier protein', [3, 4]], ['vol0', 'the volume it had at first', [4, 5]], ['h2o', 'water molecule', [4]], ['liquid', 'filtrate', [1, 2, 3, 4, 5, 6]], ['urineL', 'urine', [6]]],
     M: [0, 5, 11, 16, 22, 29, 35, 42],
     steps: [
-      { t: 0, h: 'A nephron and its blood', p: [['ig', 'Blood from a branch of the **renal artery** flows into a knot of capillaries, the **glomerulus**, inside the **Bowman’s capsule**. Then it flows through a capillary along the **tubule**, and on to the **renal vein**.']] },
+      { t: 0, h: 'A nephron and its blood', p: [['ig', 'Blood from a branch of the **renal artery** flows into a knot of capillaries, the **glomerulus**, inside the **Bowman’s capsule**. Then the blood flows through a capillary along the **tubule**, and then to the **renal vein**.']] },
       { t: 5, h: 'High pressure', p: [['ig', 'The blood in the glomerulus is at a **high pressure**. The pressure forces water and small molecules through the walls of the capillaries into the capsule. Blood cells and proteins are too large: they remain in the blood.', 'card'], ['ibhl', '**Ultrafiltration** (IB HL D3.3.8): the capillary wall keeps blood cells in the blood; the **basement membrane** and the **podocytes** of the capsule stop proteins.']] },
       { t: 11, h: 'The filtrate', p: [['ig', 'The liquid in the capsule is the **filtrate**: water, glucose, urea and ions, with no blood cells and no protein.', 'card']] },
       { t: 16, h: 'All of the glucose', p: [['ig', 'Near the start of the tubule, **all of the glucose** is **reabsorbed** into the blood.', 'card'], ['ibhl', 'In the **proximal convoluted tubule**, **sodium-dependent glucose cotransporters** move glucose into the tubule cells (IB HL B2.1.16).'], ['bey', 'It is reabsorbed by **active transport** (Topic 3).']] },
       { t: 22, h: 'Most of the water, some of the ions', p: [['ig', '**Most of the water** is reabsorbed, and **some of the ions** are reabsorbed too.', 'card'], ['bey', 'Water is reabsorbed by **osmosis** (Topic 3). In a real nephron about 99 % of the water is reabsorbed: only a hundredth of this volume of filtrate would remain.']] },
       { t: 29, h: 'Urea becomes more concentrated', p: [['ig', '**Most of the urea is not reabsorbed**, so, as the water is reabsorbed, the **concentration of urea** rises.', 'card'], ['bey', 'About two fifths of the urea filtered **diffuses** back into the blood: here, 4 of the 10.']] },
-      { t: 35, h: 'Urine', p: [['ig', 'What remains flows through the **collecting duct**, where water can still be reabsorbed, and becomes **urine**: urea, excess water and excess ions.']] }
+      { t: 35, h: 'Urine', p: [['ig', 'What remains flows through the **collecting duct**, a tube that many nephrons join, where water can still be reabsorbed. It becomes **urine**: urea, excess water and excess ions.']] }
     ],
     make: function () {
       /* LEN2: most of the water reabsorbed leaves about two fifths (it had left half, the same share as the ions' "some": the educator's
@@ -841,7 +891,7 @@
   }));
 
   /* =============================================================== 7. More water, less water (station `urine`) */
-  var DAYS = [{ name: 'a usual day', vol: 1500, tone: [233, 205, 85] }, { name: 'after drinking more water', vol: 2500, tone: [246, 236, 170] }, { name: 'a hot day, or exercise', vol: 800, tone: [191, 156, 34] }];   /* a deeper straw, never glucose's amber (the main session, 5 Dec 2026) */
+  var DAYS = [{ name: 'a usual day', vol: 1500, tone: [233, 205, 85] }, { name: 'after drinking more water', vol: 2500, tone: [246, 236, 170] }, { name: 'a hot day, or exercise', vol: 750, tone: [191, 156, 34] }];   /* 750 since 5 Dec 2026 (it was 800): the same 12 urea in half the usual volume is twice the usual concentration, station 7's picture's 120 for the usual 60; 2500 gives its 36 */   /* a deeper straw, never glucose's amber (the main session, 5 Dec 2026) */
   L.add('waterfilm', Film({
     title: 'More water, less water',
     aria: 'A collecting duct reabsorbs water. On a usual day the kidneys make about 1.5 litres of urine. After drinking a large volume of water, they reabsorb less water and make a larger volume of paler, more dilute urine. On a hot day, or during exercise, they reabsorb more water and make a smaller volume of darker, more concentrated urine. The urea is the same each day.',
@@ -1077,9 +1127,9 @@
     key: [['ureaD', 'urea'], ['gluH', 'glucose'], ['ionS', 'ions'], ['rbcD', 'red blood cell'], ['protein', 'protein']],
     M: [0, 6, 13, 20, 26],
     steps: [
-      { t: 0, h: 'Blood and dialysis fluid', p: [['old', 'The patient’s blood flows along one side of a **partially permeable membrane**; **dialysis fluid** flows in the opposite direction along the other side of the membrane.']] },
+      { t: 0, h: 'Blood and dialysis fluid', p: [['old', 'A **dialysis machine** removes urea from the blood of a patient whose kidneys have stopped working. In the machine, the blood flows along one side of a **partially permeable membrane**. **Dialysis fluid** flows in the opposite direction along the other side of the membrane.']] },
       { t: 6, h: 'Urea diffuses out', p: [['old', 'The fluid contains **no urea**, so **urea diffuses** from the blood into the fluid, down its **concentration gradient**.']] },
-      { t: 13, h: 'Glucose and ions stay balanced', p: [['old', 'The fluid contains **glucose** and **ions** at the concentrations of healthy blood plasma: glucose crosses both ways equally, so **none is lost**; only the **excess ions** diffuse out.']] },
+      { t: 13, h: 'Glucose and ions stay balanced', p: [['old', 'The fluid contains **glucose** and **ions** at the concentrations of healthy blood plasma. Glucose diffuses in both directions equally, so the blood **loses no glucose**. Only the **excess ions** diffuse out.']] },
       { t: 20, h: 'Cells and proteins stay', p: [['old', '**Blood cells** and **proteins** are too large for the pores of the membrane: they remain in the blood.']] }
     ],
     make: function () {

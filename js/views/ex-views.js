@@ -39,68 +39,94 @@
   var BODY_CREDIT = 'Body: BodyParts3D, The Database Center for Life Science, CC BY-SA 2.1 JP, rendered for this lab. The hepatic portal vein and the hepatic vein are drawn for this lab (the model has none).';
   var SERVIER = 'Drawing: Servier Medical Art, CC BY 4.0, adapted.';
   /* particles along a route, at one speed for every substance: n of them, spaced evenly, entering and leaving softly */
-  function along(c, B, rt, t, n, draw, speed, from, to) {
-    var a = from || 0, b = to == null ? 1 : to;
+  /* front: how far the flow has come from its source, as a part of the route (a flow that has just been chosen comes out of its
+     source, never along its whole route at once: the films' rule); left out, the whole route flows */
+  function along(c, B, rt, t, n, draw, speed, from, to, front) {
+    var a = from || 0, b = to == null ? 1 : to, fr = front == null ? 2 : front;
     for (var i = 0; i < n; i++) {
-      var u = ((t * (speed || 26) / rt.len + i / n) % 1), k = lerp(a, b, u), p = clear(B, rt, k), al = Math.min(1, Math.min(u, 1 - u) * 10);
+      var u = ((t * (speed || 26) / rt.len + i / n) % 1); if (u > fr) continue;
+      var k = lerp(a, b, u), p = clear(B, rt, k), al = Math.min(1, Math.min(u, 1 - u) * 10, (fr - u) * 8);
       draw(c, p[0], p[1], al, i, k);
     }
   }
+  function stillNow() { return !!(global.__rsFreeze || (global.CircLearn && global.CircLearn.still && global.CircLearn.still())); }
   function name(B, id, text, q, side) { var p = B.to(q); return { id: id, text: text, x: p[0], y: p[1], side: side }; }
 
   /* ======================================================================= 1. What is excreted, and where */
+  /* One substance at a time, each from where it forms to where it leaves (Daniel, 5 Dec 2026: "the first thing I see is a very bad
+     animation of urea, urine, carbon dioxide ... hard to understand where these little circles ... are moving around the body"). The
+     picture opens still, with four organs named. Its first button had shown every flow at once; now:
+       Carbon dioxide   the arm's vein, the carbon dioxide from the cells of the arm to the lungs; the lungs fill and empty, and
+                        carbon dioxide leaves only as they empty (A.breath, A.puff: js/ex-art.js)
+       Urea             the liver lit and named as the place where urea forms, its vein drawn; urea to both kidneys; then urine
+       Egestion         undigested food along the large intestine
+     A flow that has just been chosen comes out of its source (front); a still shows it whole. */
   Views.add('bodyex', function (spec, ctx) {
-    var W = 520, H = 640, t = 0, cur = null;
+    var W = 520, H = 640, t = 0, cur = null, since = 0;
     var WIN = { x0: 120, y0: 130, w: 600, h: 1010 }, B = A.Body(WIN, W, H);
-    var GLOW = { lungs: [['lungs', '170,220,255']], kidneys: [['kidneys', '255,190,150'], ['ureters', '255,200,170'], ['bladder', '255,200,215'], ['urethra', '255,200,170']], egest: [['colon', '255,214,170']] };
+    var GLOW = { lungs: [['lungs', '170,220,255']], kidneys: [['liver', '255,196,150'], ['kidneys', '255,190,150'], ['ureters', '255,200,170'], ['bladder', '255,200,215'], ['urethra', '255,200,170']], egest: [['colon', '255,214,170']] };
+    var LUNG = A.R.co2.marks.lung;
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
       fit: function (a) { W = a ? Math.max(420, Math.round(H * a)) : 520; scene.W = W; B = A.Body(WIN, W, H); },
       margins: function () { return [60, Math.max(60, W - B.to([528, 700])[0])]; },
       draw: function (c) {
-        var showK = cur === 'kidneys' || cur === 'metab', showL = cur === 'lungs' || cur === 'metab', showE = cur === 'egest';
+        var showK = cur === 'kidneys', showL = cur === 'lungs', showE = cur === 'egest', still = stillNow(), age = still ? 99 : t - since;
         sc(c, W, H, '#11283C', '#0A1826', function () {
-          B.draw(c, [['base', 1], ['lungs', showL ? .95 : .7], ['heart', .5], ['bigart', .45], ['vc', .45], ['liver', .8], ['stomach', .45], ['gut', showE ? .6 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
+          B.draw(c, [['base', 1]]);
+          /* the lungs fill and empty only while the carbon dioxide is followed: no motion that the words do not explain */
+          if (showL) A.lungs(c, B, A.breath(still ? 3.5 : age).v, .95, .8 * Math.min(1, age / .5)); else B.draw(c, [['lungs', .7]]);
+          /* the vessels the urea travels in are lit while it is followed: the vena cava, the aorta and the renal arteries */
+          B.draw(c, [['heart', .5], ['bigart', showK ? .95 : .45], ['vc', showK ? .95 : .45], ['renal', showK ? 1 : 0], ['liver', showK ? .95 : .8], ['stomach', .45], ['gut', showE ? .6 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
           /* the urinary system lies behind the gut: the gut is drawn see-through, so the kidneys, ureters and bladder show through it */
           /* the ureters and the urethra are empty tubes in a tissue colour (js/ex-art.js TISSUE): the urine is drawn where it flows */
           if (!showE) { B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
-          (GLOW[cur] || (cur === 'metab' ? GLOW.lungs.concat(GLOW.kidneys) : [])).forEach(function (g) { B.glow(c, g[0], g[1], .2); });
-          if (showL) along(c, B, A.R.co2, t, 9, function (cc, x, y, al) { P.co2(cc, x, y, 4.2, al); }, 34);
-          /* urea into BOTH kidneys and urine down BOTH ureters (the educator's review, 5 Dec 2026: urea had entered one kidney while urine
-             left the other) */
-          if (showK) {
-            [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, t, 7, function (cc, x, y, al) { P.urea(cc, x, y, 5, al); }, 34); });
-            [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, t, 3, function (cc, x, y, al) { cc.save(); cc.globalAlpha = al; cc.fillStyle = '#E9D46A'; cc.strokeStyle = '#8A6A12'; cc.lineWidth = 1; cc.beginPath(); cc.ellipse(x, y, 3.4, 4.6, 0, 0, TAU); cc.fill(); cc.stroke(); cc.restore(); }, 16); });
+          (GLOW[cur] || []).forEach(function (g) { B.glow(c, g[0], g[1], .2); });
+          if (showL) {
+            /* the vein of the arm, which the model does not have: the carbon dioxide travels inside it */
+            B.tubes(c, .85 * Math.min(1, age / .5), ['veinL']);
+            along(c, B, A.R.co2, t, 8, function (cc, x, y, al) { P.co2(cc, x, y, 5.4, al); }, 50, 0, LUNG, age / 2);
+            /* in the air of the lungs once the blood has brought it there (2 s), and out with each expiration */
+            if (age > 2) A.puff(c, B, P, still ? 3.5 : age, 5.4, seg(age, 2, 2.5), OCC);
           }
-          if (showE) along(c, B, A.R.faeces, t, 8, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 18);
+          /* urea from the liver into BOTH kidneys and urine down BOTH ureters (the educator's review, 5 Dec 2026: urea had entered one
+             kidney while urine left the other); the urine starts once the urea has reached the kidneys */
+          if (showK) {
+            B.tubes(c, .85 * Math.min(1, age / .5), ['hepV']);
+            [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, t, 7, function (cc, x, y, al) { P.urea(cc, x, y, 6.2, al); }, 40, 0, 1, age / 4); });
+            if (age > 4) [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, t, 3, function (cc, x, y, al) { cc.save(); cc.globalAlpha = al; cc.fillStyle = '#E9D46A'; cc.strokeStyle = '#8A6A12'; cc.lineWidth = 1; cc.beginPath(); cc.ellipse(x, y, 4.2, 5.4, 0, 0, TAU); cc.fill(); cc.stroke(); cc.restore(); P.urea(cc, x, y, 2.6, al); }, 16, 0, 1, (age - 4) / 3); });   /* each drop of urine holds urea */
+          }
+          if (showE) along(c, B, A.R.faeces, t, 8, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 18, 0, 1, age / 4);
         });
       },
       labels: function () {
         var L = [];
-        if (!cur || cur === 'lungs' || cur === 'metab') L.push(name(B, 'lu', cur ? 'lungs: carbon dioxide leaves in expired air' : 'lungs', [296, 440], 'T'));
-        if (!cur) L.push(name(B, 'li', 'liver', [340, 620], 'T'));
+        if (!cur || cur === 'lungs') L.push(name(B, 'lu', cur ? 'lungs: carbon dioxide leaves the blood' : 'lungs', [296, 440], 'T'));
+        if (!cur || cur === 'kidneys') L.push(name(B, 'li', cur ? 'liver: urea forms' : 'liver', [340, 620], 'T'));
+        if (cur === 'lungs') L.push(name(B, 'ce', 'cells: carbon dioxide forms', [194, 620], 'B'));
         /* with the bladder named too, the kidneys are named from the kidney further from it, so both names keep two lines on a small laptop */
         /* at rest the kidneys are named level from the right, from the upper part of the left kidney (from below, its line ran over
            the large intestine, named too: audit 5) */
-        if (!cur || cur === 'kidneys' || cur === 'metab') L.push(cur ? name(B, 'ki', 'kidneys: urea, excess water and ions', [330, 700], 'B') : name(B, 'ki', 'kidneys', [460, 655], 'R'));
-        if (cur === 'kidneys' || cur === 'metab') L.push(name(B, 'bl', 'bladder: stores urine', [440, 985], 'B'));
+        if (!cur || cur === 'kidneys') L.push(cur ? name(B, 'ki', 'kidneys: excrete urea, excess water and ions', [330, 700], 'B') : name(B, 'ki', 'kidneys', [460, 655], 'R'));
+        if (cur === 'kidneys') L.push(name(B, 'bl', 'bladder: stores urine', [440, 985], 'B'));
         if (!cur || cur === 'egest') L.push(name(B, 'co', cur ? 'large intestine: undigested food' : 'large intestine', [318, 870], 'B'));
         if (cur === 'egest') L.push(name(B, 'an', 'anus: faeces are egested', [416, 1048], 'B'));
-        if (cur === 'lungs' || cur === 'metab') L.push(name(B, 'no', 'expired air', [426, 176], 'T'));
+        if (cur === 'lungs') L.push(name(B, 'no', 'expired air', [426, 176], 'T'));
         return L;
       },
       read: function () {}
     };
     var V = RV({ scene: scene, fill: true, aria: 'A real body: the lungs, the liver, the kidneys and the bladder, and the large intestine.', barLabel: 'Choose what to follow', liveNames: true,
       key: { all: [['co2d', 'carbon dioxide'], ['ureaD', 'urea'], ['urineL', 'urine'], ['foodF', 'undigested food']], sets: [['carbon dioxide', 'urea', 'urine']],
-             now: function () { return cur === 'lungs' ? ['carbon dioxide'] : cur === 'kidneys' ? ['urea', 'urine'] : cur === 'metab' ? ['carbon dioxide', 'urea', 'urine'] : cur === 'egest' ? ['undigested food'] : []; } },
-      buttons: [['metab', 'Excretion'], ['lungs', 'Lungs'], ['kidneys', 'Kidneys'], ['egest', 'Egestion']],
-      onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
-    function sync() { pressAll(V, ['metab', 'lungs', 'kidneys', 'egest'], cur); V.names(); V.paint(); }
+             now: function () { return cur === 'lungs' ? ['carbon dioxide'] : cur === 'kidneys' ? ['urea', 'urine'] : cur === 'egest' ? ['undigested food'] : []; } },
+      buttons: [['lungs', 'Carbon dioxide'], ['kidneys', 'Urea'], ['egest', 'Egestion']],
+      onButton: function (id) { set(id); ctx.pick(id, { stay: true }); } });
+    function set(id) { if (id !== cur) since = t; cur = id; sync(); }
+    function sync() { pressAll(V, ['lungs', 'kidneys', 'egest'], cur); V.names(); V.paint(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
-      say: 'One real body. Press a button to follow what leaves it',
+      say: 'One real body. Press a button to follow one substance out of the body',
       credit: BODY_CREDIT + ' Molecules are drawn far larger than they are.',
-      focus: function (part) { cur = part || null; sync(); } };
+      focus: function (part) { set(part || null); } };
   });
 
   /* ======================================================================= 2. In the liver */
@@ -260,7 +286,7 @@
             Lw.rbc.forEach(function (q, i) { P.rbc(c, PN.x + ((q.x + flow) % PN.w), PN.y + q.y, q.r, 1, q.rot, i % 2 === 0); });
             Lw.urea.forEach(function (u) { P.urea(c, PN.x + ((u[0] + flow) % PN.w), PN.y + u[1], PN.h * .07, 1); });
             /* its name, on the window itself */
-            c.save(); c.font = '600 ' + Math.round(Math.max(11, PN.h * .12)) + 'px Inter, sans-serif'; c.textBaseline = 'top'; var cap = 'plasma, magnified', tw = c.measureText(cap).width;
+            c.save(); c.font = '600 ' + Math.round(Math.max(11, PN.h * .12)) + 'px Inter, sans-serif'; c.textBaseline = 'top'; var cap = 'blood, magnified', tw = c.measureText(cap).width;
             c.fillStyle = 'rgba(12,20,30,.78)'; c.fillRect(PN.x + 6, PN.y + 5, tw + 10, Math.max(11, PN.h * .12) + 6); c.fillStyle = '#F2F6FA'; c.fillText(cap, PN.x + 11, PN.y + 8); c.restore();
           });
         });
@@ -508,10 +534,12 @@
       return (LAY[key] = S);
     }
     /* More water, less water: the same volume of urine holds less urea or more (about 100 and 600 mmol per litre against the
-       usual 300: 20 and 120 for the plasma's 1), and it is paler or darker; the ions follow the water the same way */
+       usual 300: 20 and 120 for the plasma's 1), and it is paler or darker; the ions follow the water the same way. Since 5 Dec 2026
+       the dilute urine holds 36, not 20: the station's film makes 2.5 litres on that day for the usual 1.5 (and 0.75 on the hot day),
+       and the same urea in 2.5 litres is 36 for the usual 60 (the cold reader: the picture said three times more dilute, the film 1.7) */
     /* "more dilute" and "more concentrated" than a usual day's urine (60): urine with 20 is still far more concentrated than plasma (audit 4) */
-    var URINE = { more: { name: 'urine: more dilute', ground: ['#E6DB98', '#CFC27A'], urea: 20, ions: 4, seed: 61, say: 'urine 20 for the plasma’s 1 (a usual day: 60), in the same volume: more dilute' },
-                  less: { name: 'urine: more concentrated', ground: ['#BF9C22', '#9C7E14'], urea: 120, ions: 18, seed: 63, say: 'urine 120 for the plasma’s 1 (a usual day: 60), in the same volume: more concentrated' } };
+    var URINE = { more: { name: 'urine: more dilute', ground: ['#E6DB98', '#CFC27A'], urea: 36, ions: 6, seed: 61, say: 'urine 36 for the plasma’s 1 (a usual day: 60), in the same volume: more dilute' },
+                  less: { name: 'urine: more concentrated', ground: ['#BF9C22', '#9C7E14'], urea: 120, ions: 20, seed: 63, say: 'urine 120 for the plasma’s 1 (a usual day: 60), in the same volume: more concentrated' } };
     var CMP = ['protein', 'glu', 'urea'], CMPSAY = ['protein: only in the blood plasma', 'glucose: none in the urine', 'urea: most concentrated in the urine'];
     function cmp(tt) { return Math.floor(tt / 2.6) % 3; }
     var scene = {
