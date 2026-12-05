@@ -1,0 +1,1147 @@
+/* ============================================================
+   ex-films.js — the Excretion Lab's eight step animations (ExFilm, js/ex-stage.js).
+
+   Each step's words are in parts with their level (the Inheritance Lab's rule): IGCSE lines first; 'old' lines are the 0610
+   syllabus until 2022 (dialysis); an IB line names its statement of the IB Biology guide (2025); Beyond lines are in neither.
+   True at every frame (docs/prompts/excretion-lab.md, Lab: decisions):
+   - urea is formed in the liver, never in the kidneys; it is transported dissolved in the plasma (the exam's answer: some urea also
+     enters the red blood cells, which the films do not draw);
+   - on the body, everything moves inside the model's own vessels and tubes (routes traced by tools/trace-routes.py);
+   - undigested food stays inside the gut: it never enters a cell, and it is egested, not excreted;
+   - deamination: the amino group leaves as ammonia; two ammonia and one carbon dioxide make one urea and one water;
+   - filtration: the pressure forces water and small molecules into the capsule; blood cells and proteins stay in the blood;
+   - reabsorption: all of the glucose, most of the water, some of the ions; about two fifths of the urea diffuses back;
+   - the renal vein carries about a tenth less urea than the renal artery (the kidney clears that share in one pass);
+   - a particle turns only where it meets something drawn (memory particles-turn-only-at-hits): in a flowing liquid it is
+     carried with the liquid, and in the dialyser it moves straight and bounces off the walls and the membrane.
+   The counts are the film's own and are written on the picture: of a few of each particle, the drawn shares are true.
+   ============================================================ */
+(function (global) {
+  'use strict';
+  var L = global.CircLearn, K = global.WKit, D = global.ExDraw, A = global.ExArt, Film = global.ExFilm, P = global.ExParts, SA = global.SvgArt;
+  if (!L || !K || !D || !A || !Film || !P || !SA) return;
+  var seg = D.seg, ease = D.ease, lerp = D.lerp, clamp = D.clamp, TAU = D.TAU;
+  var BODY = 'Body: BodyParts3D, The Database Center for Life Science, CC BY-SA 2.1 JP, rendered for this lab. The hepatic portal vein and the hepatic vein are drawn for this lab. Molecules are drawn far larger than they are.';
+
+  function screen(c, W, H, top, bottom, f) { OCC = []; D.frame(c, 0, 0, W, H, 16, function () { D.ground(c, 0, 0, W, H, top || '#11283C', bottom || '#0A1826'); f(); }); }
+  /* particles on routes keep apart: where routes cross or a route passes one place twice (the heart: in from the body, out to the
+     lungs, in from the lungs, out to the body), a particle near one already drawn in this frame drops back along its own route by as
+     much as it is too near: it never leaves its vessel, never lies on another, and slows then catches up smoothly, since the drop is a
+     continuous function of the distance (audit 5; the motion probe of 5 Dec 2026 found that a search for a free place snapped) */
+  var OCC = [], APART = 13;
+  function clear(B, rt, k) {
+    var p = B.to(rt.at(k)), d = 1e9;
+    for (var j = 0; j < OCC.length; j++) d = Math.min(d, Math.hypot(p[0] - OCC[j][0], p[1] - OCC[j][1]));
+    if (d < APART) { k = Math.max(0, k - (APART - d) * 1.2 / (B.k * rt.len)); p = B.to(rt.at(k)); }
+    OCC.push(p); return p;
+  }
+  /* fades (docs/PICTURE-STANDARD.md, H; 5 Dec 2026): what comes in fades in and what goes out fades out, in about half a second,
+     never in one frame; a step's content fades in at the step's start and out AFTER its end, so each step's still shows it whole */
+  function fin(t, t0, d) { return ease(seg(t, t0, t0 + (d || .5))); }
+  function span(t, t0, t1, d) { return fin(t, t0, d) * (1 - ease(seg(t, t1, t1 + (d || .5)))); }
+  /* a story clock (seek/to) and an ambient clock that runs on while a step waits: the blood never stops */
+  function clocks(o) { o.st = 0; o.amb = 0; if (!o.seek) o.seek = function (t) { o.st = t; o.amb = t; }; if (!o.to) o.to = function (t) { o.amb += Math.max(0, t - o.st); o.st = t; }; if (!o.idle) o.idle = function (dt) { o.amb += dt; }; return o; }
+  /* since: the moment a flow starts. It then comes out of its source: a front runs along the whole route in 2.5 s (far faster than
+     the particles, so the step's still shows the whole flow) and each particle fades in as the front reaches it (the animator's review,
+     5 Dec 2026: flows had faded in along their whole route at once, so urea seemed to appear in the heart, or to come from the carbon
+     dioxide beside it) */
+  /* The front runs on the STORY clock (st, the film's own time), the particles on the ambient one (amb, which runs on while a step
+     waits): a pupil who reads for a while before pressing Next had seen the whole flow appear at once, the ambient clock having run
+     on past `since` (the educator's review, 5 Dec 2026) */
+  /* slow: [from, factor]: from that fraction of the route on, the blood moves `factor` times slower (it slows as it enters a kidney's
+     smaller vessels), so more of the particles are seen arriving there (the educator's review, 5 Dec 2026: at the end of film 1's
+     step 3 most urea had been in the heart and lungs, none in a kidney) */
+  function along(c, B, rt, amb, n, speed, draw, a0, a1, since, st, slow) {
+    var front = since == null ? 2 : ((st == null ? amb : st) - since) / 2.5, T = slow ? slow[0] + (1 - slow[0]) * slow[1] : 1;
+    for (var i = 0; i < n; i++) {
+      var u = ((amb * speed / (rt.len * T) + i / n) % 1); if (u > front) continue;
+      var tau = u * T, f = !slow || tau < slow[0] ? tau : slow[0] + (tau - slow[0]) / slow[1];
+      var k = lerp(a0 || 0, a1 == null ? 1 : a1, f), p = clear(B, rt, k), al = Math.min(1, Math.min(u, 1 - u) * 10, (front - u) * 8);
+      draw(c, p[0], p[1], al, i, k);
+    }
+  }
+  function nm(B, id, text, q, side) { var p = B.to(q); return { id: id, text: text, x: p[0], y: p[1], side: side }; }
+  var TISSUE = A.TISSUE;   /* an empty tube's wall, a pale pink: never urine's straw (js/ex-art.js) */
+  function drop(c, x, y, s, a) { if (a <= .01) return; c.save(); c.globalAlpha *= a; c.fillStyle = '#E9D46A'; c.strokeStyle = '#8A6A12'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, s * .8, s, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
+
+  /* =============================================================== 1. Excreted or egested? (station `excreted`) */
+  L.add('exfilm', Film({
+    title: 'Excreted or egested?',
+    aria: 'A real body. Carbon dioxide from respiring cells is carried to the lungs and leaves in expired air. Urea from the liver is carried to the kidneys and leaves in urine, with excess water and ions. Undigested food moves through the alimentary canal and leaves the body through the anus: it is egested, not excreted.',
+    credit: BODY,
+    key: [['mito', 'mitochondrion', [0]], ['co2d', 'carbon dioxide', [0, 1, 2, 3]], ['ureaD', 'urea', [0, 2, 3]], ['urineL', 'urine', [2, 3]], ['foodF', 'undigested food', [3]]],
+    M: [0, 6, 14, 22, 30],
+    steps: [
+      { t: 0, h: 'Waste products of metabolism', p: [['ig', 'Inside cells, the chemical reactions of **metabolism** make **waste products**. **Aerobic respiration** in cells makes **carbon dioxide**; in the **liver**, excess amino acids form **urea**.']] },
+      { t: 6, h: 'Carbon dioxide: the lungs', p: [['ig', '**Carbon dioxide** is carried in the blood to the **lungs**, and leaves the body in **expired air**: it is **excreted** through the lungs.', 'card']] },
+      { t: 14, h: 'Urea, excess water and excess ions: the kidneys', p: [['ig', '**Urea** is carried in the blood to the **kidneys**. The kidneys **excrete** it, with **excess water** and **excess ions**, in **urine**.', 'card']] },
+      { t: 22, h: 'Egestion is not excretion', p: [['ig', 'Undigested food is removed from the body as **faeces**, through the **anus**: **egestion**. It was never inside a cell, so it is not a waste product of metabolism.', 'card'], ['bey', 'Faeces also carry excretory products, such as **bile pigments**, which the liver excretes in bile: they give faeces their colour.']] }
+    ],
+    make: function () {
+      var W = 560, H = 600, WIN = { x0: 190, y0: 130, w: 460, h: 1010 }, B = A.Body(WIN, W, H), PN = { x: 22, y: 74, w: 170, h: 130 };
+      return clocks({
+        W: W, H: H,
+        fit: function (a) { W = a ? Math.max(460, Math.round(H * a)) : 560; this.W = W; B = A.Body(WIN, W, H); },
+        draw: function (c, t) {
+          var amb = this.amb, s1 = t >= 6, s2 = t >= 14, s3 = t >= 22;
+          screen(c, W, H, null, null, function () {
+            /* the gut stays quiet until egestion (step 4), so it never outshines the kidneys and the urea */
+            var g3 = fin(t, 22, .6);
+            /* the large intestine stays see-through in step 4, so the kidneys and the bladder are still seen beside it, and the faeces
+               are drawn under a second veil of its wall, inside it (the animator's review, 5 Dec 2026) */
+            /* the ureters and the urethra are empty tubes in a tissue colour, the urine shown only where it flows (the main session, 5 Dec
+               2026: the model's yellow had read as tubes already full of urine, the fault fixed in the urine film) */
+            B.draw(c, [['base', 1], ['lungs', .75], ['heart', .5], ['bigart', .5], ['vc', .5], ['liver', .85], ['ureters', 1]]); B.paint(c, 'ureters', TISSUE, .92);
+            B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', TISSUE, .9);
+            B.draw(c, [['stomach', .3], ['gut', lerp(.18, .42, g3)], ['colon', .22]]);
+            B.glow(c, 'lungs', '170,220,255', .16 * span(t, 6, 14));
+            var gk = span(t, 14, 22); B.glow(c, 'kidneys', '255,190,150', .16 * gk); B.glow(c, 'ureters', '255,200,170', .2 * gk);
+            B.glow(c, 'colon', '255,214,170', .14 * g3);
+            /* step 0: a window into a muscle cell, where respiration makes carbon dioxide, and the liver, where urea forms */
+            if (t < 6.5) {
+              var a0 = 1 - fin(t, 6); c.save(); c.globalAlpha = a0;
+              A.callout(c, B.to([228, 520]), PN);
+              A.panel(c, PN, function () {
+                /* a body cell, beige with its nucleus (never the red of a red blood cell) */
+                /* its nucleus at one side, clear of where the carbon dioxide appears: it had looked made by the nucleus (5 Dec 2026) */
+                /* and its mitochondria, where aerobic respiration takes place: each carbon dioxide appears at one (the independent review) */
+                A.bodyCell(c, PN.x, PN.y, PN.w, PN.h, [.21, .55], [[.31, .38, -.3], [.41, .63, .22], [.52, .5, -.12]]);
+                for (var i = 0; i < 6; i++) { var k = ((amb * .35 + i / 6) % 1), x = PN.x + PN.w * (.3 + .1 * (i % 3)) + k * PN.w * .5, y = PN.y + PN.h * (.38 + .12 * ((i * 2) % 3)); P.co2(c, Math.min(x, PN.x + PN.w - 8), y, 4.6, Math.min(1, k * 6, (1 - k) * 4)); }
+              });
+              c.restore();
+              /* in the liver, urea forms: three diamonds appear where the liver's name points */
+              [[-14, -10, 1.4], [12, 4, 2.4], [-2, 18, 3.4]].forEach(function (u) { var up = B.to([340 + u[0], 620 + u[1]]); P.urea(c, up[0], up[1], 7, seg(t, u[2], u[2] + .6) * a0); });
+            }
+            /* carbon dioxide, on its route from the arm through the heart and the lungs, and out in expired air: the arm's vein is drawn
+               while the carbon dioxide travels in it (the model has no arm vessels: the independent review, 5 Dec 2026) */
+            B.tubes(c, .8 * (1 - fin(t, 14, .6)), ['veinL']);
+            var f1 = lerp(1, .35, fin(t, 14, .6)), f2 = lerp(1, .35, fin(t, 22, .6));
+            if (s1) along(c, B, A.R.co2, amb, 9, 36, function (cc, x, y, al) { P.co2(cc, x, y, 6, al * f1); }, 0, 1, 6, t);
+            /* urea into BOTH kidneys and urine down BOTH ureters (the educator's review, 5 Dec 2026: urea had entered one kidney while urine
+               left the other, and most of it sat in the heart and lungs, none in a kidney) */
+            if (s2) {
+              [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, amb, 6, 36, function (cc, x, y, al) { P.urea(cc, x, y, 7, al * f2); }, 0, 1, 14, t, [.93, 3]); });
+              [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, amb, 3, 16, function (cc, x, y, al) { drop(cc, x, y, 4.4, al * f2); }, 0, 1, 15, t); });
+            }
+            if (s3) along(c, B, A.R.faeces, amb, 9, 20, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 0, 1, 22, t);
+            if (g3 > .01) B.draw(c, [['colon', .3 * g3]]);
+          });
+        },
+        labels: function (t) {
+          var out = [];
+          if (t < 6) { out.push({ id: 'cell', text: 'a respiring cell: carbon dioxide forms', x: PN.x + PN.w * .5, y: PN.y + 6, side: 'T' }); out.push(nm(B, 'li', 'liver: urea forms', [340, 620], 'T')); }
+          if (t >= 6 && t < 14) { out.push(nm(B, 'lu', 'lungs', [296, 440], 'T')); out.push(nm(B, 'ea', 'expired air', [426, 176], 'T')); }
+          if (t >= 14 && t < 22) { out.push(nm(B, 'li2', 'liver', [340, 620], 'T')); out.push(nm(B, 'ki', 'kidneys', [496, 705], 'B')); out.push(nm(B, 'bl', 'bladder', [440, 985], 'B')); }
+          /* the last still names every way out, to compare excretion with egestion (the educator's review: it named only the gut): */
+          /* three names, one for each way out; the large intestine is shown by the faeces along it (named too, the kidneys' line had
+             crossed it) */
+          if (t >= 22) { out.push(nm(B, 'lu4', 'lungs: excretion', [296, 440], 'T')); out.push(nm(B, 'ki4', 'kidneys: excretion', [496, 705], 'B')); out.push(nm(B, 'an', 'anus: egestion', [405, 1046], 'B')); }   /* a little to the left: its line had run along the urethra's */
+          return out;
+        },
+        keyNow: function (t) { return t < 6 ? ['mito', 'co2d', 'ureaD'] : t < 14 ? ['co2d'] : t < 22 ? ['co2d', 'ureaD', 'urineL'] : ['co2d', 'ureaD', 'urineL', 'foodF']; }
+      });
+    }
+  }));
+
+  /* =============================================================== 2. Amino acids in the liver (station `liver`) */
+  var N_AA = 13, N_ASSIM = 5, N_DEAM = 8;
+  function REST(j) { return 18.9 + j * .12; }   /* when the rest of excess amino acid j is respired (its spark), in step 3 */
+  L.add('liverfilm', Film({
+    title: 'Amino acids in the liver',
+    aria: 'Thirteen amino acids reach the liver in the hepatic portal vein. In a liver cell, five are joined into a protein, which enters the blood. The other eight are excess: each loses its amino group (deamination), and the liver cell converts the amino groups to urea: four urea form and enter the blood.',
+    credit: BODY + ' The liver cell is drawn for this lab.',
+    pills: [['a', 'Amino acids:'], ['u', 'Urea:']],
+    key: [['amino', 'amino acid (pink: the amino group)', [0, 1, 2]], ['protein', 'protein', [1, 2, 3, 4]], ['deam', 'the rest of an amino acid', [2]], ['ammonia', 'amino group, removed (ammonia)', [2, 3]], ['co2d', 'carbon dioxide', [3]], ['ureaD', 'urea', [3, 4]], ['h2o', 'water', [3, 4]]],
+    M: [0, 7, 14, 21, 27, 33],
+    steps: [
+      { t: 0, h: 'Amino acids reach the liver', p: [['ig', 'The **amino acids** from digested protein are **absorbed** in the **small intestine**, and the **hepatic portal vein** carries them to the **liver**.', 'card']] },
+      { t: 7, h: 'Assimilation', p: [['ig', 'In a liver cell, some amino acids are joined to make a **protein**, such as **fibrinogen**, which enters the **blood plasma**: this is **assimilation**.']] },
+      { t: 14, h: 'Deamination', p: [['ig', 'The other amino acids are **excess**. From each one the **nitrogen-containing part**, the **amino group**, is removed: **deamination**.'], ['bey', 'The amino group leaves as **ammonia**, which is toxic. The rest of each amino acid is **respired**, releasing energy and carbon dioxide, or converted to **glucose** or **fat**.']] },
+      { t: 21, h: 'The amino groups become urea', p: [['ig', 'The liver cell converts the **nitrogen-containing parts** to **urea**.'], ['bey', 'Overall, two **ammonia** and one **carbon dioxide** make one urea and one water, in a cycle of reactions, the **urea cycle**, each step with its own enzyme.']] },
+      { t: 27, h: 'Urea enters the blood', p: [['ig', '**Urea** diffuses out of the liver cell into the **blood plasma**, which takes it to the **kidneys**.']] }
+    ],
+    make: function () {
+      var W = 600, H = 470, WIN = { x0: 260, y0: 500, w: 300, h: 470 }, B = A.Body(WIN, W * .36, H), PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 };
+      /* where each of the 13 sits in the cell: the first five join into a chain, the last eight are deaminated */
+      /* the window: the blood plasma of a sinusoid along the top third (BAND), one liver cell below; all that happens stands above
+         the lower fifth of the cell, where the key stands */
+      var BAND = .26;
+      function slot(i) { return [.12 + (i % 7) * .12, .34 + Math.floor(i / 7) * .1]; }
+      /* the five join where they stand, in the upper row: the protein then rises into the plasma past no other amino acid (from below
+         the second row it had crossed it; 5 Dec 2026) */
+      function chainAt(i) { return [.16 + i * .085, .335 + (i % 2) * .035]; }
+      function deamAt(j) { return [.14 + (j % 4) * .18, .52 + Math.floor(j / 4) * .12]; }
+      function meetAt(u) { return [.18 + u * .18, .7]; }
+      /* where the protein is at time t (its name follows it): it folds in the cell, then leaves into the plasma, lying flat, and sways there */
+      function protAt(t, amb) { var lk = ease(seg(t, 11.4, 13.4)), c0 = [PN.x + PN.w * .33, PN.y + PN.h * .352], c1 = [PN.x + PN.w * (.34 + (t > 13.4 ? .1 * Math.sin((amb - 13.4) * .35) : 0)), PN.y + PN.h * .09]; return [lerp(c0[0], c1[0], lk), lerp(c0[1], c1[1], lk)]; }
+      var o = clocks({
+        W: W, H: H,
+        fit: function (a) { W = a ? Math.max(500, Math.round(H * a)) : 600; this.W = W; B = A.Body(WIN, W * .36, H); PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 }; },
+        /* the vein's name stands just right of it, its words short of the window */
+        margins: function () { var x0 = B.to([403, 689])[0] + 10; return [60, W - x0, Math.max(50, PN.x - 8 - (x0 + 13))]; },
+        draw: function (c, t) {
+          var amb = this.amb;
+          screen(c, W, H, null, null, function () {
+            B.draw(c, [['base', .9], ['vc', .6], ['bigart', .5], ['liver', 1], ['stomach', .4], ['gut', 1], ['colon', .45]]);
+            B.tubes(c, 1);
+            /* the stream in the hepatic portal vein fades as the 13 come into the cell (from 5.6 s): the still counts 13, never 13 + 5 */
+            if (t < 5.6) along(c, B, A.R.portal, amb, 5, 24, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al * (1 - seg(t, 4.8, 5.6)), -1 + i); });
+            A.callout(c, B.to([352, 628]), PN);
+            A.panel(c, PN, function () {
+              var X = PN.x, Y = PN.y, Wp = PN.w, Hp = PN.h, s = Math.min(Wp, Hp) * .032;
+              /* the blood space (a sinusoid) at the top, the liver cell below it */
+              A.liverCell(c, X, Y, Wp, Hp, BAND, [.88, .56]);
+              /* the cell's own name, on it (the key stands over the picture's lower right) */
+              c.save(); c.fillStyle = '#6B3A2A'; c.font = '600 ' + Math.round(Hp * .036) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('a liver cell (magnified)', X + Wp * .04, Y + Hp * .82); c.restore();
+              function at(f) { return [X + f[0] * Wp, Y + f[1] * Hp]; }
+              var inK = ease(seg(t, 5.6, 7)), inA = seg(t, 5, 5.6);
+              for (var i = 0; i < N_AA; i++) {
+                var from = [X + Wp * (.1 + (i % 7) * .12), Y + Hp * .13], home = at(slot(i)), p = [lerp(from[0], home[0], inK), lerp(from[1], home[1], inK)];
+                if (t < 5) continue;
+                if (i < N_ASSIM) {
+                  /* assimilation: the five move into a row and join; the chain folds into a protein and leaves into the blood. Each keeps its
+                     pink knob: joining never removes the amino group (only deamination does; the main session, 5 Dec 2026) */
+                  var jk = ease(seg(t, 7.1, 9.3)), ch = at(chainAt(i));
+                  if (t < 11.5) P.amino(c, lerp(p[0], ch[0], jk), lerp(p[1], ch[1], jk), s, inA * (1 - fin(t, 11)), -1.4);
+                } else {
+                  /* step 3 (the educator's review, 5 Dec 2026: the words come first, so the motion does too): each of the eight loses its
+                     amino group where it is, from 14.3 s; then they regroup, each with its ammonia (16.3 to 18.3 s: slowly enough that no
+                     knob moves more than its own width in a frame); then, before the step ends, the rest of each is respired (a spark;
+                     18.9 to 20.7 s), the energy the step's own line names, so making urea in step 4 never seems to release it */
+                  var j = i - N_ASSIM, dk = ease(seg(t, 16.3, 18.3)), dh = at(deamAt(j)), q = [lerp(p[0], dh[0], dk), lerp(p[1], dh[1], dk)];
+                  /* without its amino group it turns to the rest's grey-green in 0.4 s (a dissolve, never in one frame) */
+                  var t0j = 14.3 + j * .2, gr = seg(t, t0j + .1, t0j + .5), sp = REST(j), fa = inA * (1 - seg(t, sp + .3, sp + .9));
+                  if (t < sp + .9) {
+                    if (t < t0j) P.amino(c, q[0], q[1], s, fa, -1.2);
+                    else { if (gr < 1) P.amino(c, q[0], q[1], s, fa * (1 - gr), null); if (gr > 0) P.amino(c, q[0], q[1], s, fa * gr, null, true); }
+                  }
+                  if (t >= sp && t < sp + 1) A.spark(c, q[0], q[1] - s, s * .9, Math.sin(seg(t, sp, sp + 1) * Math.PI));
+                }
+              }
+              /* the chain: bonds once the five meet, then a folded protein that leaves into the blood */
+              if (t >= 9.6 && t < 11.5) { var bk = fin(t, 9.6, .4) * (1 - fin(t, 11)); c.save(); c.globalAlpha *= bk; c.strokeStyle = '#185C2C'; c.lineWidth = 2; c.beginPath(); for (var b = 0; b < N_ASSIM; b++) { var cp = at(chainAt(b)); c[b ? 'lineTo' : 'moveTo'](cp[0], cp[1]); } c.stroke(); c.restore(); for (b = 0; b < N_ASSIM; b++) { var cq = at(chainAt(b)); P.amino(c, cq[0], cq[1], s, 1 - fin(t, 11), -1.4); } }
+              /* its beads are the five amino acids, at their own size (s * 2.38: a bead of a protein is 0.42 of its size): they had halved as they joined */
+              if (t >= 11) { var pp = protAt(t, amb); P.protein(c, pp[0], pp[1], s * 2.38, fin(t, 11), N_ASSIM, 5, 0); }
+              /* ammonia: each amino group slides off its amino acid (from where it was joined, P.amino's knob at -1.2 rad), in 0.6 s, and
+                 waits beside it; in step 4 it moves to a pair: two ammonia and one carbon dioxide make one urea and one water */
+              for (var jj = 0; jj < N_DEAM; jj++) {
+                var t0 = 14.3 + jj * .2, pair = Math.floor(jj / 2), meet = at(meetAt(pair)), dq = ease(seg(t, 16.3, 18.3));
+                if (t < t0 || t >= 23.2) continue;
+                var sl = at(slot(jj + N_ASSIM)), dh2 = at(deamAt(jj)), start = [lerp(sl[0], dh2[0], dq), lerp(sl[1], dh2[1], dq)];
+                var ko = ease(seg(t, t0, t0 + .6)), kj = [start[0] + Math.cos(-1.2) * s * 1.05, start[1] + Math.sin(-1.2) * s * 1.05];
+                var mv = ease(seg(t, 21.1, 22.6)), k0 = [lerp(kj[0], start[0] + s * 1.9, ko), lerp(kj[1], start[1] - s * 1.9, ko)], side = jj % 2 ? 1 : -1;
+                P.knob(c, lerp(k0[0], meet[0] + side * s * .9, mv), lerp(k0[1], meet[1], mv), s * .46, 1 - seg(t, 22.8, 23.2));
+              }
+              for (var u = 0; u < 4; u++) {
+                /* the carbon dioxide comes from a respired rest (one of each pair) as it is respired, and in step 4 goes to the pair's ammonia */
+                var m = at(meetAt(u)), cin = ease(seg(t, 21.1, 22.6)), c2 = [m[0], m[1] + s * 2.4], r0 = at(deamAt(2 * u)), cs = REST(2 * u) + .4;
+                if (t >= cs && t < 23.2) P.co2(c, lerp(r0[0], c2[0], cin), lerp(r0[1], c2[1], cin), s * .4, seg(t, cs, cs + .4) * (1 - seg(t, 22.8, 23.2)));
+                if (t >= 22.8) {
+                  var out = ease(seg(t, 27.1, 30.7)), dest = [X + Wp * (.2 + u * .18 + (t > 31 ? .03 * Math.sin((amb - 31) * .5 + u) : 0)), Y + Hp * .19];
+                  var up = [lerp(m[0], dest[0], out), lerp(m[1], dest[1], out)], ap = seg(t, 22.8, 23.4);
+                  P.urea(c, up[0], up[1], s * .72, ap);
+                  P.water(c, m[0] + s * 1.6, m[1] + s * 1.4, s * .32, ap * (1 - seg(t, 27, 28)));
+                }
+              }
+            });
+          });
+        },
+        labels: function (t) {
+          var out = [nm(B, 'li', 'liver', [330, 600], 'T')];
+          /* the vein named level from its stretch between the liver and the intestine, the one place where a line to it crosses
+             neither (audit 5: from above, its line ran over the liver) */
+          if (t < 7) { out.push(nm(B, 'gut', 'small intestine', [450, 880], 'B')); out.push(nm(B, 'pv', 'hepatic portal vein', [403, 689], 'R')); }
+          var X = PN.x, Y = PN.y, Wp = PN.w, Hp = PN.h;
+          out.push({ id: 'bs', text: 'blood plasma', x: X + Wp * .06, y: Y + Hp * .04, side: 'T' });
+          if (t >= 11) { var pq = protAt(t, o.amb || 0); out.push({ id: 'pr', text: 'protein (fibrinogen)', x: pq[0], y: pq[1], side: 'T' }); }
+          return out;
+        },
+        read: function (t, pill) {
+          pill('a', t < 7 ? '13 arriving' : t < 14 ? '13 · 5 joined into a protein' : '13 · 5 in a protein · 8 deaminated', 'warm');
+          pill('u', t < 23.1 ? 'none yet' : '4 (from 8 amino groups)', t < 23.1 ? 'cool' : 'warm');
+        },
+        /* the key names only what is drawn at that moment */
+        keyNow: function (t) { return t < 11 ? ['amino'].concat(t >= 9.6 ? ['protein'] : []) : t < 14.3 ? ['amino', 'protein'] : t < 16.3 ? ['amino', 'protein', 'deam', 'ammonia'] : t < REST(0) + .4 ? ['protein', 'deam', 'ammonia'] : t < REST(7) + .9 ? ['protein', 'deam', 'ammonia', 'co2d'] : t < 22.8 ? ['protein', 'ammonia', 'co2d'] : t < 23.2 ? ['protein', 'ammonia', 'co2d', 'ureaD', 'h2o'] : t < 28 ? ['protein', 'ureaD', 'h2o'] : ['protein', 'ureaD']; }
+      });
+      return o;
+    }
+  }));
+
+  /* =============================================================== 3. From the liver to the kidneys (station `urea`) */
+  L.add('ureafilm', Film({
+    title: 'From the liver to the kidneys',
+    aria: 'Urea, dissolved in the plasma, travels from the liver through the vena cava, the heart, the lungs, the heart and the aorta to the renal arteries and the kidneys. The renal vein carries a little less urea. The liver forms urea and the kidneys excrete it, all the time, so its concentration stays low.',
+    credit: BODY + ' The red blood cells and urea of the windows are drawn far larger than they are.',
+    pills: [['c', 'Urea in the blood:']],
+    key: [['ureaD', 'urea'], ['rbcD', 'red blood cell', [0, 2]]],
+    M: [0, 6, 15, 22, 30],
+    steps: [
+      { t: 0, h: 'Carried in the plasma', p: [['ig', '**Urea** is soluble: it is transported **dissolved in the blood plasma**.', 'card']] },
+      { t: 6, h: 'From the liver to the kidneys', p: [['ig', 'From the **liver** the blood flows in the **hepatic vein** to the **vena cava**, the **heart**, the **lungs** and the heart again; the **aorta** and the **renal arteries** bring it to the **kidneys**.', 'card']] },
+      { t: 15, h: 'Less urea in the renal vein', p: [['ig', 'The kidneys remove urea, so **renal vein** blood contains **less urea** than **renal artery** blood.', 'card'], ['bey', 'Each time the blood flows through a kidney, about a tenth of its urea is removed: compare the two equal volumes.']] },
+      { t: 22, h: 'Made and excreted all the time', p: [['ig', 'The **liver** forms urea all the time, and the **kidneys** excrete it all the time: its **concentration** in the blood stays low.', 'card']] }
+    ],
+    make: function () {
+      var W = 560, H = 560, WIN = { x0: 236, y0: 380, w: 400, h: 400 }, B = A.Body(WIN, W, H * .8);
+      /* a magnified window of plasma, its name written on it (no line across the body to a name far away) */
+      function caption(c, P0, cap) {
+        c.save(); c.font = '600 ' + Math.round(Math.max(11, P0.h * .14)) + 'px Inter, sans-serif'; c.textBaseline = 'top'; var tw = c.measureText(cap).width;
+        c.fillStyle = 'rgba(12,20,30,.78)'; c.fillRect(P0.x + 6, P0.y + 5, tw + 10, Math.max(11, P0.h * .14) + 6); c.fillStyle = '#F2F6FA'; c.fillText(cap, P0.x + 11, P0.y + 8); c.restore();
+      }
+      /* its red cells and its urea, placed once: every urea between the cells, none under the window's name and none cut by its edge */
+      var LAY = {};
+      function layoutOf(P0, n, seed) {
+        var key = Math.round(P0.w) + 'x' + Math.round(P0.h) + 'x' + n + 'x' + seed; if (LAY[key]) return LAY[key];
+        var cap = Math.max(11, P0.h * .14) + 12, r = P0.h * .14, u = P0.h * .055, rbc = [], k = Math.max(3, Math.round(P0.w / (r * 3.6)));
+        for (var i = 0; i < k; i++) rbc.push({ x: (i + .5) * P0.w / k, y: i % 2 ? P0.h - r - 4 : cap + r + 2, r: r, rot: i * 1.3 });
+        var urea = A.scatter(n, P0.w, P0.h, rbc, u, seed, cap + u, P0.h - u - 3, u + 3, P0.w - u - 3);
+        if (urea.length < n) console.error('urea film: only ' + urea.length + ' of ' + n + ' urea found room in a window');   /* a count on the window must be the count drawn */
+        return (LAY[key] = { rbc: rbc, urea: urea, u: u });
+      }
+      /* a window that flows with the blood, or (still) one whose urea is counted: it stays in place, each particle only trembling */
+      function win(c, P0, n, amb, cap, still, seed) {
+        A.panel(c, P0, function () {
+          D.plasma(c, P0.x, P0.y, P0.w, P0.h);
+          var Lw = layoutOf(P0, n, seed || 5), flow = still ? 0 : (amb * 26) % P0.w;
+          Lw.rbc.forEach(function (q, i) { P.rbc(c, P0.x + ((q.x + flow) % P0.w), P0.y + q.y, q.r, 1, q.rot, i % 2 === 0); });
+          Lw.urea.forEach(function (q, i) { var jx = still ? Math.sin(amb * 2.2 + i) * 1.1 : 0, jy = still ? Math.cos(amb * 1.8 + i * 1.3) * 1.1 : 0; P.urea(c, P0.x + ((q[0] + flow) % P0.w) + jx, P0.y + q[1] + jy, Lw.u, 1); });
+          if (cap) caption(c, P0, cap);
+        });
+      }
+      var KEYW = 136;   /* the picture's lower right is the key's: the window of step 1 stops short of it */
+      return clocks({
+        W: W, H: H,
+        fit: function (a) { W = a ? Math.max(460, Math.round(H * a)) : 560; this.W = W; B = A.Body(WIN, W, H * .8); },
+        /* the renal artery's name stands right of the left kidney (the picture's right) */
+        margins: function () { return [60, Math.max(60, W - B.to([528, 700])[0])]; },
+        draw: function (c, t) {
+          var amb = this.amb;
+          screen(c, W, H, null, null, function () {
+            /* the heart is drawn whole, over the aorta and the vena cava that pass behind it; the hepatic vein lies behind the liver */
+            B.draw(c, [['base', .9], ['lungs', .45], ['pulmA', .7], ['pulmV', .7], ['bigart', 1], ['vc', 1], ['heart', 1]]);
+            B.tubes(c, .9, ['hepV']);
+            B.draw(c, [['liver', .8], ['kidneys', .95], ['renal', 1], ['renalV', 1]]);
+            B.glow(c, 'kidneys', '255,190,150', .2 * span(t, 15, 22));
+            if (t >= 6) along(c, B, A.R.urea, amb, 14, 32, function (cc, x, y, al) { P.urea(cc, x, y, 6.5, al); }, 0, 1, 6, t);
+            if (t >= 15) along(c, B, A.R.renalOut, amb, 2, 12, function (cc, x, y, al) { P.urea(cc, x, y, 6.5, al); }, 0, 1, 15, t);
+            var Hw = H * .17, yLow = H * .81, yTop = H * .035, aw = 1 - fin(t, 6), a2 = fin(t, 15) * (1 - ease(seg(t, 22, 22.15))), a3 = ease(seg(t, 22.15, 22.45));
+            /* each window fades in and out in half a second, never cut in one frame; the two still windows and the last panel cross-fade */
+            /* each window is tied by a dashed callout to the vessel it magnifies (the educator's review, 5 Dec 2026): step 1's to the vena
+               cava, where the liver's urea enters the blood */
+            if (aw > .01) { var PW = { x: 18, y: yLow, w: W - 36 - KEYW, h: Hw }; c.save(); c.globalAlpha *= aw; A.callout(c, B.to([404, 640]), PW); win(c, PW, 12, amb, 'blood plasma (magnified)', false, 5); c.restore(); }
+            /* the two equal volumes, still, at the top: their urea can be counted (their names are below, on the kidney) */
+            /* step 3's two windows: the renal vein's on the left, the renal artery's on the right, so their callouts, from the two vessels
+               at the kidney's hilum on the picture's right, never cross */
+            if (a2 > .01) { var w2 = (W - 54) / 2, PV = { x: 18, y: yTop, w: w2, h: Hw }, PA = { x: 36 + w2, y: yTop, w: w2, h: Hw }; c.save(); c.globalAlpha *= a2; A.callout(c, B.to([448, 712]), PV); A.callout(c, B.to([470, 686]), PA); win(c, PV, 18, amb, 'renal vein: 18 urea', true, 9); win(c, PA, 20, amb, 'renal artery: 20 urea', true, 3); c.restore(); }
+            if (a3 > .01) { c.save(); c.globalAlpha *= a3;
+              /* in = out: a urea enters the blood from the liver each time one leaves in the urine, so the blood always holds the same few */
+              var P0 = { x: 18, y: yTop, w: W - 36, h: Hw * 1.1 }, ph = (amb * .5) % 1, mid = { x: P0.x + P0.w * .34, y: P0.y + P0.h * .26, w: P0.w * .32, h: P0.h * .64 };
+              A.panel(c, P0, function () {
+                c.fillStyle = '#18303F'; c.fillRect(P0.x, P0.y, P0.w, P0.h);
+                c.save(); D.rr(c, mid.x, mid.y, mid.w, mid.h, 10); c.clip(); D.plasma(c, mid.x, mid.y, mid.w, mid.h); c.restore();
+                c.fillStyle = '#EAF2FA'; c.font = '600 13px Inter, sans-serif'; c.textBaseline = 'middle';
+                c.textAlign = 'center'; c.fillText('urea in the blood stays low', mid.x + mid.w / 2, P0.y + P0.h * .13);
+                c.textAlign = 'left'; c.fillText('formed by the liver', P0.x + 10, P0.y + P0.h * .32); c.textAlign = 'right'; c.fillText('excreted by the kidneys', P0.x + P0.w - 10, P0.y + P0.h * .32);
+                for (var b = 0; b < 6; b++) P.urea(c, mid.x + mid.w * (.14 + (b % 3) * .36) + Math.sin(amb * 2 + b) * 2, mid.y + mid.h * (.3 + Math.floor(b / 3) * .42) + Math.cos(amb * 1.7 + b) * 2, 6, 1);
+                var ein = ease(ph), eout = ease(ph);
+                P.urea(c, lerp(P0.x + 26, mid.x - 6, ein), P0.y + P0.h * .66, 6, Math.min(1, ph * 6, (1 - ph) * 6));
+                P.urea(c, lerp(mid.x + mid.w + 6, P0.x + P0.w - 26, eout), P0.y + P0.h * .66, 6, Math.min(1, ph * 6, (1 - ph) * 6));
+              });
+              c.restore();
+            }
+          });
+        },
+        labels: function (t) {
+          var out = [];
+          if (t >= 6 && t < 15) {
+            /* the aorta named where it shows above the heart; the renal artery level from the right, from its hilum (from above its line
+               crossed the heart and the liver, from below the renal vein: audit 5); the vena cava where the urea's blood flows in it */
+            out.push(nm(B, 'lu', 'lungs', [296, 440], 'T')); out.push(nm(B, 'he', 'heart', [402, 480], 'T')); out.push(nm(B, 'ao', 'aorta', [438, 432], 'T')); out.push(nm(B, 'ra', 'renal artery', [470, 686], 'R'));
+            out.push(nm(B, 'li', 'liver', [292, 650], 'B')); out.push(nm(B, 'vc', 'vena cava', [404, 680], 'B'));
+            out.push(nm(B, 'hv', 'hepatic vein', [373, 603], 'T'));   /* the step's words name it first */
+          }
+          if (t >= 15 && t < 22) { out.push(nm(B, 'ra2', 'renal artery', [470, 686], 'R')); out.push(nm(B, 'rv', 'renal vein', [448, 712], 'B')); }
+          if (t >= 22) { out.push(nm(B, 'li2', 'liver', [292, 650], 'B')); out.push(nm(B, 'ki2', 'kidneys', [496, 705], 'B')); }
+          return out;
+        },
+        read: function (t, pill) { pill('c', t < 22 ? 'dissolved in the plasma' : 'steady: formed = excreted', 'cool'); },
+        keyNow: function (t) { return t < 6 || (t >= 15 && t < 22) ? ['ureaD', 'rbcD'] : ['ureaD']; }
+      });
+    }
+  }));
+
+  /* =============================================================== 4. Follow the urine (station `system`) */
+  L.add('urinepath', Film({
+    title: 'Follow the urine',
+    aria: 'The kidneys make urine. It flows down the two ureters into the bladder, which stretches as it fills. The bladder then empties through the urethra.',
+    credit: BODY + ' The film shortens hours to seconds: the bladder fills for hours before it empties.',
+    key: [['urineL', 'urine']],
+    M: [0, 5, 12, 19, 26],
+    steps: [
+      { t: 0, h: 'The kidneys make urine', p: [['ig', 'The two **kidneys** make **urine** all the time.']] },
+      { t: 5, h: 'The ureters', p: [['ig', 'Each **ureter** carries urine from one kidney to the **bladder**.', 'card']] },
+      { t: 12, h: 'The bladder', p: [['ig', 'The **bladder** stores the urine, and its muscular wall stretches as it fills.', 'card']] },
+      { t: 19, h: 'The urethra', p: [['ig', 'The bladder empties through the **urethra**, which carries the urine out of the body.', 'card'], ['bey', 'A ring of muscle at its exit, a **sphincter**, relaxes, and the wall of the bladder **contracts**.']] }
+    ],
+    make: function () {
+      var W = 520, H = 600, WIN = { x0: 290, y0: 600, w: 260, h: 540 }, B = A.Body(WIN, W, H);
+      return clocks({
+        W: W, H: H,
+        fit: function (a) { W = a ? Math.max(420, Math.round(H * a)) : 520; this.W = W; B = A.Body(WIN, W, H); },
+        /* the ureters and the urethra are named beside them, in the picture's dark sides: a level line, never one along the tube */
+        margins: function () { var e = B.to([300, 900]), f = B.to([540, 900]); return [Math.max(60, e[0] - 4), Math.max(60, W - f[0] - 4)]; },
+        draw: function (c, t) {
+          /* the bladder fills in step 3 and is emptying in step 4: the film ends while urine still leaves through the urethra (it had ended
+             on an empty bladder and an empty urethra: the educator's review, 5 Dec 2026) */
+          var amb = this.amb, fill = t < 12 ? .15 : t < 19 ? .15 + .85 * ease(seg(t, 12, 18.5)) : 1 - .62 * ease(seg(t, 19.5, 26)), sc = 1 + .22 * fill;
+          screen(c, W, H, null, null, function () {
+            /* the big vessels end where the common iliac veins end (the model has those, not the veins below them), so no artery runs on
+               without its vein; the renal veins are blue and lie in front of the arteries */
+            B.draw(c, [['base', .9]]);
+            c.save(); c.beginPath(); c.rect(-10, -10, W + 20, B.to([0, 872])[1] + 10); c.clip(); B.draw(c, [['vc', .7], ['bigart', .7]]); c.restore();
+            /* the ureters and the urethra are empty tubes, in a tissue colour, so the urine shows where it is (the model draws them yellow,
+               which had read as urine in them from the start: the educator's review) */
+            B.draw(c, [['renal', 1], ['renalV', 1], ['ureters', 1]]); B.paint(c, 'ureters', TISSUE, .92); B.draw(c, [['kidneys', 1]]);
+            B.scaled(c, 'bladder', sc, sc, 418, 1000, 1);
+            /* the urine in the bladder, seen through its wall: a straw level that rises as it fills and falls as it empties */
+            var bc = B.to([418, 1000]), ec = B.to([419.5, 985.5]), rx = 38 * B.k * sc, ry = 26 * B.k * sc, cy = bc[1] + (ec[1] - bc[1]) * sc, lv = cy + ry - 2 * ry * fill;
+            c.save(); c.beginPath(); c.ellipse(bc[0] + (ec[0] - bc[0]) * sc, cy, rx, ry, 0, 0, TAU); c.clip(); c.globalAlpha = .8;
+            var gU = c.createLinearGradient(bc[0] - rx, 0, bc[0] + rx, 0); gU.addColorStop(0, '#C2A63A'); gU.addColorStop(.35, '#EDD35E'); gU.addColorStop(.7, '#E9CD55'); gU.addColorStop(1, '#B89C34');
+            c.fillStyle = gU; c.fillRect(bc[0] - rx - 4, lv, 2 * rx + 8, 2 * ry + 4);
+            c.strokeStyle = 'rgba(250,238,170,.9)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bc[0] - rx - 4, lv); c.lineTo(bc[0] + rx + 4, lv); c.stroke(); c.restore();
+            B.draw(c, [['urethra', 1]]); B.paint(c, 'urethra', TISSUE, .92);
+            B.glow(c, 'kidneys', '255,190,150', .18 * (1 - fin(t, 5)));
+            /* the urine: made in each kidney (step 1, at its pelvis), then down each ureter into the bladder, all the time, and held there
+               while the bladder fills (the urethra empty); out through the urethra only as the bladder empties (step 4). The routes enter
+               the bladder at 0.64 of their length and leave it at 0.76 (measured on js/ex-art.js, 4 Dec 2026) */
+            [A.R.urineOut, A.R.urineOut2].forEach(function (rt) {
+              if (t < 5.5) along(c, B, rt, amb, 2, 6, function (cc, x, y, al) { drop(cc, x, y, 6.5, al * (1 - fin(t, 5))); }, 0, .1);
+              if (t >= 5) along(c, B, rt, amb, 4, 16, function (cc, x, y, al) { drop(cc, x, y, 6.5, al); }, 0, .64, 5, t);
+            });
+            if (t >= 19) along(c, B, A.R.urineOut, amb, 5, 26, function (cc, x, y, al) { drop(cc, x, y, 6.5, al); }, .76, 1, 19, t);
+          });
+        },
+        labels: function (t) {
+          var out = [];
+          if (t < 5) out.push(nm(B, 'k', 'kidneys', [496, 705], 'T'));
+          if (t >= 5 && t < 12) { out.push(nm(B, 'u1', 'ureter', [380, 820], 'L')); out.push(nm(B, 'u2', 'ureter', [454, 820], 'R')); }
+          if (t >= 12 && t < 19) out.push(nm(B, 'b', 'bladder: fills and stretches', [440, 985], 'B'));
+          if (t >= 19) out.push(nm(B, 'ur', 'urethra', [418, 1060], 'R'));
+          return out;
+        },
+        keyNow: function () { return ['urineL']; }
+      });
+    }
+  }));
+
+  /* =============================================================== 5. From a kidney to a nephron (station `kidney`) */
+  L.add('zoomfilm', Film({
+    title: 'From a kidney to a nephron',
+    pills: [['n', 'Nephrons:']],
+    aria: 'A kidney cut lengthways: the cortex, the medulla and the pelvis. A small window of the cortex and medulla grows to show the nephrons: each starts with its glomerulus in the cortex, runs into the medulla and back to the cortex, and its urine leaves the kidney in the ureter.',
+    credit: 'Drawings: Servier Medical Art, CC BY 4.0, adapted. A kidney has about a million nephrons: only a few are drawn.',
+    M: [0, 5, 10, 16, 22],
+    steps: [
+      { t: 0, h: 'A kidney cut lengthways', p: [['ig', 'The outer region is the **cortex**; the inner region is the **medulla**. Urine leaves the kidney through the **ureter**.'], ['bey', 'In the middle of the kidney, urine collects in a space, the **pelvis**, before it enters the ureter.']] },
+      { t: 5, h: 'A closer look', p: [['ig', 'One part of the kidney, from its surface to the medulla, is magnified.']] },
+      { t: 10, h: 'Where the nephrons are', p: [['ig', 'Each **nephron** starts in the **cortex**, with its **glomerulus**, and runs into the **medulla** and back to the cortex; its urine then flows through the medulla and leaves the kidney in the **ureter**.', 'card']] },
+      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here.']] }
+    ],
+    make: function () {
+      var W = 520, H = 560, ks = SA.load('kidney-section'), nb = SA.load('nephron-block');
+      /* the window of the section that the block magnifies: at the upper pole, from the surface through the cortex into a pyramid that
+         points down, so the block (cortex on top, medulla below) opens the same way up (the educator's review, 5 Dec 2026: on the side
+         of the kidney the cortex had been on the left, then on top in the block) */
+      var ZW = { x: 112, y: 14, w: 54, h: 76 };
+      /* the nephron block's parts (assets/photos/sv-nephron-block.svg): its glomeruli (#e6bab3), its tubules (shapes 51 and 54) and
+         its collecting duct (shape 48), lit in the order step 3 names them */
+      var BLOCK = { glom: { fills: ['#e6bab3'] }, loop: { idx: [51, 54] }, duct: { idx: [48] } };
+      /* step 4: many glomeruli in the cortex of the whole kidney (only a few of a million), each a point inside the section's own
+         cortex shapes and outside its pyramids and pelvis (station 5's parts), placed once */
+      var GLOM = null;
+      function gloms() {
+        if (GLOM || !ks.ok) return GLOM;
+        var hc = document.createElement('canvas').getContext('2d'), inside = function (fills, x, y) {
+          return ks.shapes.some(function (sh) { return fills.indexOf(sh.fill) >= 0 && hc.isPointInPath(sh.path, x, y); });
+        };
+        var COR = ['#cc7570', '#dda198', '#e5b8af'], MED = ['#f0d5cd', '#edcec7', '#ffffff', '#333333'], PEL = ['#fdc270', '#d79641', '#b97625'];
+        var r = (function (q) { return function () { q = (q * 16807) % 2147483647; return (q % 100000) / 100000; }; })(13), out = [];
+        for (var gx = 4; gx < ks.w; gx += 7) for (var gy = 4; gy < ks.h; gy += 7) {
+          var x = gx + (r() - .5) * 5, y = gy + (r() - .5) * 5;
+          if (inside(COR, x, y) && !inside(MED, x, y) && !inside(PEL, x, y) && inside(COR, x + 4, y) && inside(COR, x - 4, y) && inside(COR, x, y + 4) && inside(COR, x, y - 4)) out.push([x, y]);
+        }
+        return (GLOM = out);
+      }
+      return clocks({
+        W: W, H: H,
+        /* the picture keeps its height in a wide column: it widens, so the drawings, centred, are never cut (the look of 4 Dec 2026) */
+        fit: function (a) { W = a ? Math.max(440, Math.round(H * a)) : 520; this.W = W; },
+        draw: function (c, t) {
+          screen(c, W, H, '#16283A', '#0E1D2E', function () {
+            c.save(); D.rr(c, 10, 54, W - 20, H - 108, 12); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
+            if (!ks.ok || !nb.ok) return;
+            /* in at the window (5.2 to 9 s), and, in step 4, back out to the whole kidney (16 to 18.6 s) */
+            var s0 = Math.min((W - 60) / ks.w, (H - 128) / ks.h), x0 = (W - ks.w * s0) / 2, y0 = (H - ks.h * s0) / 2;
+            var z = ease(seg(t, 5.2, 9)) * (1 - ease(seg(t, 16, 18.6))), sZ = Math.min((W - 60) / ZW.w, (H - 128) / ZW.h), s = lerp(s0, sZ, z);
+            var cx = lerp(x0 + (ZW.x + ZW.w / 2) * s0, W / 2, z), cy = lerp(y0 + (ZW.y + ZW.h / 2) * s0, H / 2, z);
+            var ox = cx - (ZW.x + ZW.w / 2) * s, oy = cy - (ZW.y + ZW.h / 2) * s;
+            c.save(); D.rr(c, 10, 54, W - 20, H - 108, 12); c.clip();
+            ks.draw(c, ox, oy, s, (1 - seg(t, 7.6, 9)) + seg(t, 16.2, 17.4));
+            /* the block grows out of its own window, and goes back into it */
+            var wx = ox + ZW.x * s, wy = oy + ZW.y * s, ww = ZW.w * s, wh = ZW.h * s, bs = Math.min(ww / nb.w, wh / nb.h), bA = seg(t, 6.4, 8.2) * (1 - seg(t, 16.2, 17.4));
+            if (bA > .01) {
+              var bx0 = wx + (ww - nb.w * bs) / 2, by0 = wy + (wh - nb.h * bs) / 2;
+              c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); nb.draw(c, bx0, by0, bs, bA);
+              /* step 3 traces the nephron in the order of its words: the glomerulus in the cortex, the loop into the medulla and back,
+                 then the collecting duct towards the pelvis (the educator's review: the loop had lit only in step 4) */
+              [[BLOCK.glom, 10], [BLOCK.loop, 11.4], [BLOCK.duct, 13.2]].forEach(function (q) { var a = fin(t, q[1]) * bA; if (a > .01) nb.part(c, bx0, by0, bs, q[0], '245,166,35', .75 * a); });
+              c.restore();
+            }
+            var zr = span(t, 3, 9) + .8 * fin(t, 17.6); if (zr > .01) { c.save(); c.globalAlpha *= Math.min(1, zr); c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(wx, wy, ww, wh); c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(wx, wy, ww, wh); c.restore(); }
+            /* step 4: about a million nephrons: many glomeruli appear through the cortex, from the window outwards */
+            var G = t >= 18 ? gloms() : null;
+            if (G) { var gc = [ZW.x + ZW.w / 2, ZW.y + ZW.h / 2]; c.save(); c.fillStyle = '#C8455A'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8;
+              G.forEach(function (q) { var d = Math.min(1, Math.hypot(q[0] - gc[0], q[1] - gc[1]) / 260), a = fin(t, 18.4 + d * 1.6, .4); if (a < .01) return; c.globalAlpha = a; c.beginPath(); c.arc(ox + q[0] * s, oy + q[1] * s, 1.9, 0, TAU); c.fill(); c.stroke(); });
+              c.restore(); }
+            /* while the block fills the picture, a small kidney in the corner keeps the window's place (the educator's review) */
+            var th = span(t, 8.6, 16, .5);
+            if (th > .01) { var tw = Math.max(34, Math.min(70, (W - ZW.w * sZ) / 2 - 22)), ts = tw / ks.w, tx = 18, ty = 64;
+              c.save(); c.globalAlpha *= th; ks.draw(c, tx, ty, ts, 1); c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(tx + ZW.x * ts, ty + ZW.y * ts, ZW.w * ts, ZW.h * ts); c.restore(); }
+            c.restore();
+          });
+        },
+        labels: function (t) {
+          if (!ks.ok || !nb.ok) return [];
+          var s0 = Math.min((W - 60) / ks.w, (H - 128) / ks.h), x0 = (W - ks.w * s0) / 2, y0 = (H - ks.h * s0) / 2;
+          if (t < 5) return [{ id: 'c', text: 'cortex', x: x0 + 178 * s0, y: y0 + 60 * s0, side: 'T' }, { id: 'm', text: 'medulla', x: x0 + 88 * s0, y: y0 + 88 * s0, side: 'T' },
+                             /* the pelvis from its lower right (x 150): a line down from x 110 crossed the lowest pyramid, the medulla (audit 5) */
+                             { id: 'p', text: 'pelvis', x: x0 + 150 * s0, y: y0 + 172 * s0, side: 'B' }, { id: 'u', text: 'ureter', x: x0 + 183 * s0, y: y0 + 300 * s0, side: 'B' }];
+          if (t >= 9 && t < 16.2) {
+            var sZ = Math.min((W - 60) / ZW.w, (H - 128) / ZW.h), ox = W / 2 - (ZW.x + ZW.w / 2) * sZ, oy = H / 2 - (ZW.y + ZW.h / 2) * sZ, ww = ZW.w * sZ, wh = ZW.h * sZ, bs = Math.min(ww / nb.w, wh / nb.h);
+            var bx = ox + ZW.x * sZ + (ww - nb.w * bs) / 2, by = oy + ZW.y * sZ + (wh - nb.h * bs) / 2;
+            var out = [{ id: 'bc', text: 'cortex', x: bx + 20 * bs, y: by + 60 * bs, side: 'T' }, { id: 'bm', text: 'medulla', x: bx + 30 * bs, y: by + 240 * bs, side: 'B' }];
+            if (t >= 10) out.push({ id: 'gl', text: 'glomerulus', x: bx + 187 * bs, y: by + 68 * bs, side: 'T' });
+            if (t >= 13.2) out.push({ id: 'du', text: 'collecting duct', x: bx + 115 * bs, y: by + 300 * bs, side: 'B' });
+            return out;
+          }
+          /* step 4: the whole kidney again, its cortex full of glomeruli */
+          if (t >= 17.6) {
+            /* the glomeruli named from one on the cortex's left side, by a line straight down that crosses no other named part */
+            var G = (gloms() || []).filter(function (q) { return q[1] > 150 && q[1] < 250; }), g0 = G.reduce(function (b, q) { return !b || q[0] < b[0] ? q : b; }, null);
+            var L4 = [{ id: 'c4', text: 'cortex', x: x0 + 178 * s0, y: y0 + 60 * s0, side: 'T' }, { id: 'm4', text: 'medulla', x: x0 + 88 * s0, y: y0 + 88 * s0, side: 'T' }];
+            if (g0 && t >= 18.4) L4.push({ id: 'g4', text: 'glomeruli: one for each nephron', x: x0 + g0[0] * s0, y: y0 + g0[1] * s0, side: 'B' });
+            return L4; }
+          return [];
+        },
+        read: function (t, pill) { pill('n', t < 10 ? 'in the cortex and the medulla' : t < 16 ? 'each starts in the cortex' : 'about 1 000 000 in each kidney', t >= 16 ? 'warm' : 'cool'); }
+      });
+    }
+  }));
+
+  /* =============================================================== 6. The nephron at work (station `nephron`) */
+  /* The nephron opened out: the glomerulus in its capsule on the left, the tubule along the top, the collecting duct down the right,
+     the capillaries along the bottom (the same parts as Servier's drawing beside the station). We follow ONE parcel of filtrate:
+     6 glucose, 10 urea and 10 ions are drawn in it (only a few of each: there are far more ions than glucose or urea). */
+  /* Geometry (the film's own units, 600 x 470): the capsule round the glomerulus on the left; the tubule along the top; the capillary
+     close under it (only the two thin walls between, where reabsorbed substances cross); at the right the capillary turns down to the
+     renal vein, and the tubule turns down beyond it as the collecting duct, to the pelvis. */
+  var NEPH = { cx: 92, cy: 150, R: 58, tubeY: 150, tubeH: 58, tubeX0: 150, tubeX1: 470, ductX: 540, ductY1: 450, capY: 232, capH: 40, veinX: 482 };
+  var NG = 6, NU = 10, NI = 10, UBACK = 4, IBACK = 5;   /* some of the ions: half (8 of 10 had read as most: audit 4) */
+  L.add('nephfilm', Film({
+    title: 'The nephron at work',
+    aria: 'Blood reaches the glomerulus at a high pressure. Water, glucose, urea and ions are filtered into the Bowman’s capsule; red blood cells and proteins stay in the blood. Along the tubule, all of the glucose, most of the water and some of the ions are reabsorbed into the blood in the capillary; about two fifths of the urea diffuses back, the rest stays. What remains flows through the collecting duct, where water can still be reabsorbed, and becomes urine.',
+    credit: 'Drawn for this lab: the parts of Servier Medical Art’s nephron, drawn straight. One small volume of filtrate is followed; only a few of its particles are drawn.',
+    pills: [['g', 'Glucose:'], ['u', 'Urea:'], ['w', 'Water:']],
+    keyLeft: true,
+    key: [['rbcD', 'red blood cell'], ['protein', 'protein'], ['gluH', 'glucose'], ['ureaD', 'urea'], ['ionS', 'ions (only a few drawn)'], ['carrier', 'carrier protein', [3, 4]], ['vol0', 'the volume it had at first', [4, 5]], ['h2o', 'water molecule', [4]], ['liquid', 'filtrate', [1, 2, 3, 4, 5, 6]], ['urineL', 'urine', [6]]],
+    M: [0, 5, 11, 16, 22, 29, 35, 42],
+    steps: [
+      { t: 0, h: 'A nephron and its blood', p: [['ig', 'Blood from a branch of the **renal artery** flows into a knot of capillaries, the **glomerulus**, inside the **Bowman’s capsule**. Then it flows through a capillary along the **tubule**, and on to the **renal vein**.']] },
+      { t: 5, h: 'High pressure', p: [['ig', 'The blood in the glomerulus is at a **high pressure**. The pressure forces water and small molecules through the walls of the capillaries into the capsule. Blood cells and proteins are too large: they remain in the blood.', 'card'], ['ibhl', '**Ultrafiltration** (IB HL D3.3.8): the capillary wall keeps blood cells in the blood; the **basement membrane** and the **podocytes** of the capsule stop proteins.']] },
+      { t: 11, h: 'The filtrate', p: [['ig', 'The liquid in the capsule is the **filtrate**: water, glucose, urea and ions, with no blood cells and no protein.', 'card']] },
+      { t: 16, h: 'All of the glucose', p: [['ig', 'Near the start of the tubule, **all of the glucose** is **reabsorbed** into the blood.', 'card'], ['ibhl', 'In the **proximal convoluted tubule**, **sodium-dependent glucose cotransporters** move glucose into the tubule cells (IB HL B2.1.16).'], ['bey', 'It is reabsorbed by **active transport** (Topic 3).']] },
+      { t: 22, h: 'Most of the water, some of the ions', p: [['ig', '**Most of the water** is reabsorbed, and **some of the ions** are reabsorbed too.', 'card'], ['bey', 'Water is reabsorbed by **osmosis** (Topic 3). In a real nephron about 99 % of the water is reabsorbed: only a hundredth of this volume of filtrate would remain.']] },
+      { t: 29, h: 'Urea becomes more concentrated', p: [['ig', '**Most of the urea is not reabsorbed**, so, as the water is reabsorbed, the **concentration of urea** rises.', 'card'], ['bey', 'About two fifths of the urea filtered **diffuses** back into the blood: here, 4 of the 10.']] },
+      { t: 35, h: 'Urine', p: [['ig', 'What remains flows through the **collecting duct**, where water can still be reabsorbed, and becomes **urine**: urea, excess water and excess ions.']] }
+    ],
+    make: function () {
+      /* LEN2: most of the water reabsorbed leaves about two fifths (it had left half, the same share as the ions' "some": the educator's
+         review, 5 Dec 2026); its first size stays drawn, dashed, beside it. LEN3: with 4 of the 10 urea gone the concentration of urea
+         still RISES in step 6, as its words say: 6 in 37 is more than 10 in 62 (it was 6 in 40 after 10 in 56: a fall; the independent
+         review, 5 Dec 2026) */
+      /* SH: the drawing stands a little to the right, so the efferent arteriole has room to leave the capsule on its left */
+      var SH = 10, W = 600, H = 470, N = NEPH, wallY = N.tubeY + N.tubeH / 2 + 1, capTop = N.capY - N.capH / 2, DX = SH, LEN1 = 150, LEN2 = 62, LEN3 = 37;
+      /* The drawing's lines (5 Dec 2026, Daniel: "the vessels, the junctions ... look simple ... not accurately biologically speaking").
+         Every vessel and tubule is a smooth line with a wall (js/ex-draw.js). TOP and BOT: the two faces of ONE space, the Bowman's
+         capsule, the tubule and the collecting duct, its wall one cell thick (thin round the capsule, thicker along the tubule), its
+         corners curves. The blood enters and leaves the capsule at ONE place, on its left, as in a real nephron: the afferent
+         arteriole (AFF, wider), the knot of capillaries that join and divide (KNOT), and the efferent arteriole (narrower), which
+         runs on under the capsule as the capillary beside the tubule and turns down, round a curve, to the renal vein (EFF). */
+      var RC = N.R - 1, yT = N.tubeY - N.tubeH / 2 + 4, yB = N.tubeY + N.tubeH / 2 - 4, xR = N.ductX + N.tubeH / 2 - 4, xL = N.ductX - N.tubeH / 2 + 4;
+      var TOP = D.line(D.smooth(D.arcPts(N.cx, N.cy, RC, 236, 318).concat([[N.cx + 52, yT - 4.5], [N.cx + 64, yT - .7], [N.cx + 80, yT]]), 8).concat(D.rounded([[N.cx + 98, yT], [xR, yT], [xR, H + 16]], 20)));
+      var BOT = D.line(D.smooth(D.arcPts(N.cx, N.cy, RC, 173, 42).concat([[N.cx + 52, yB + 4.5], [N.cx + 64, yB + .7], [N.cx + 80, yB]]), 8).concat(D.rounded([[N.cx + 98, yB], [xL, yB], [xL, H + 16]], 14)));
+      var POLE = D.arcPts(N.cx, N.cy, RC, 173, 236);
+      function lumen(c) { c.beginPath(); TOP.pts.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); for (var i = BOT.pts.length - 1; i >= 0; i--) c.lineTo(BOT.pts[i][0], BOT.pts[i][1]); POLE.forEach(function (q) { c.lineTo(q[0], q[1]); }); c.closePath(); }
+      function thW(q) { return lerp(5, 10, D.sstep(N.cx + 34, N.cx + 74, q[0])); }
+      var WALLC = { fill: '#E3A552', line: 'rgba(118,66,12,.8)', nucleus: 'rgba(112,58,12,.85)', edge: '#8A5416', inner: '#F4CB8C' };
+      var VESC = { wall: '#F2B9AC', fill: '#D8473E', wallW: 1.7, shine: .17 };
+      function K(a) { return a.map(function (q) { return [N.cx + q[0], N.cy + q[1]]; }); }
+      var AFF = D.line(D.smooth([[-22, 40], [4, 66], [26, 92], [42, 112], [55, 124], [64, 130]], 8));
+      var EFF = D.line(D.smooth([[62, 150], [36, 144], [17, 152], [10, 176], [14, 204], [30, 228], [60, N.capY + 3], [100, N.capY + 4], [135, N.capY + 1], [160, N.capY], [190, N.capY]], 8).concat(D.rounded([[200, N.capY], [N.veinX, N.capY], [N.veinX, H + 16]], 30)));
+      /* the knot: three loops of capillary, each from the end of the afferent arteriole round to the start of the efferent one, lying
+         over and under one another. STUB: the first and last stretch of each loop, drawn again as one piece with the two arterioles,
+         so the blood's way in and its way out are open and joined */
+      var KNOT = [
+        K([[-36, -26], [-27, -16], [-20, -2], [-6, 10], [6, 30], [-10, 38], [-25, 28], [-27, 12], [-31, 2], [-44, -3]]),
+        K([[-36, -26], [-26, -22], [-14, -35], [6, -39], [22, -25], [16, -8], [-2, -9], [-16, -3], [-30, 0], [-44, -3]]),
+        K([[-36, -26], [-26, -19], [-8, -24], [14, -14], [26, 4], [16, 22], [0, 18], [-14, 8], [-30, 1], [-44, -3]])
+      ].map(function (q) { return D.line(D.smooth(q, 8), 2); });
+      var STUB = []; KNOT.forEach(function (ln) { STUB.push(ln.part(0, 20 / ln.len), ln.part(1 - 22 / ln.len, 1)); });
+      function affW(f) { return lerp(30, 14, D.sstep(.84, 1, f)); }
+      /* the efferent arteriole is narrow; it widens into the capillary under the tubule, which narrows a little as it turns down */
+      var FE = EFF.near([104, N.capY + 4]), FCAP0 = .012, FCAP1 = 1;
+      function effW(f, q) { return f < FE ? lerp(12, 17, D.sstep(0, .03, f)) : lerp(17, N.capH, D.sstep(FE, FE + 64 / EFF.len, f)) * lerp(1, (N.capH - 4) / N.capH, D.sstep(N.capY + 6, N.capY + 64, q[1])); }
+      /* in the duct the parcel keeps its area (it had grown a fifth as it turned) */
+      var DUCT_W = N.tubeH - 12, DUCT_H = LEN3 * (N.tubeH - 10) / (N.tubeH - 12);
+      /* the parcel: its centre moves along the tubule; its length shrinks as water is reabsorbed (to LEN2), and again while urea diffuses
+         back (to LEN3: water is still reabsorbed, so the urea that stays becomes MORE concentrated, never less: audit 4, 4 Dec 2026);
+         then, at the start of the last step, it turns down the duct */
+      function parcel(t) {
+        var x = t < 13 ? N.tubeX0 + 80 : t < 34 ? lerp(N.tubeX0 + 80, N.tubeX1 - 30, ease(seg(t, 13, 33))) : N.tubeX1 - 30;
+        var len = t < 22.4 ? LEN1 : t < 29.6 ? lerp(LEN1, LEN2, ease(seg(t, 22.4, 28.4))) : lerp(LEN2, LEN3, ease(seg(t, 29.6, 33)));
+        /* shr: in the collecting duct a little more water is reabsorbed (step 7's own words), so the volume falls a little more */
+        return { x: x, len: len, k: t < 29.6 ? clamp((LEN1 - len) / (LEN1 - LEN2), 0, 1) : 1, k2: t < 29.6 ? 0 : ease(seg(t, 29.6, 33)), turn: ease(seg(t, 35.2, 37)), down: ease(seg(t, 37, 39.4)) * (N.ductY1 - N.tubeY - 120), shr: 1 - .14 * ease(seg(t, 39.6, 41.3)) };
+      }
+      /* every particle has its own place in the parcel, so none lies on another: 9 x 3 places while the parcel is full, then 5 x 3 for
+         the 15 that stay once the water and half the ions are reabsorbed, then 4 x 3 for the 11 left as urine (6 urea, 5 ions), the urea
+         on a chequerboard so no two touch */
+      var GL = [], UR = [], IO = [], ALL = [], STAY = [];
+      /* each kind leaves front first (the parcel's right end), so each later one joins the capillary behind the others, with room */
+      for (var i = 0; i < NG; i++) GL.push({ out: 16.4 + (NG - 1 - i) * .8, key: (i + .5) / NG, kind: 0 });
+      for (i = 0; i < NU; i++) UR.push({ out: i < UBACK ? 29.6 + (UBACK - 1 - i) * 1.1 : null, key: (i + .5) / NU + .01, kind: 1 });
+      for (i = 0; i < NI; i++) IO.push({ out: i < IBACK ? 22.8 + (IBACK - 1 - i) * .62 : null, key: (i + .5) / NI + .02, kind: 2 });
+      ALL = GL.concat(UR, IO).sort(function (a, b) { return a.key - b.key; });
+      var ROW = [.17, .5, .83];
+      ALL.forEach(function (q, c) { q.seq = c; q.fx1 = (Math.floor(c / 3) + .5) / 9 + .012 * Math.sin(c * 2.3); q.fy1 = ROW[c % 3] + .03 * Math.cos(c * 1.7); });
+      STAY = UR.concat(IO.slice(IBACK)).sort(function (a, b) { return a.key - b.key; });
+      STAY.forEach(function (q, c) { q.fx2 = (Math.floor(c / 3) + .5) / 5; q.fy2 = ROW[c % 3]; });
+      var LASTU = UR.filter(function (q) { return q.out == null; }), LASTI = IO.slice(IBACK), CELL = [];
+      for (var cc = 0; cc < 12; cc++) CELL.push({ col: cc % 4, row: Math.floor(cc / 4) });
+      CELL.filter(function (q) { return (q.col + q.row) % 2 === 0; }).forEach(function (q, n) { if (LASTU[n]) { LASTU[n].fx3 = (q.col + .5) / 4; LASTU[n].fy3 = ROW[q.row]; } });
+      CELL.filter(function (q) { return (q.col + q.row) % 2 === 1; }).forEach(function (q, n) { if (LASTI[n]) { LASTI[n].fx3 = (q.col + .5) / 4; LASTI[n].fy3 = ROW[q.row]; } });
+      function placeOf(q, p) {
+        if (q.fx2 == null) return [q.fx1, q.fy1];
+        var k = clamp(p.k, 0, 1), f = [lerp(q.fx1, q.fx2, k), lerp(q.fy1, q.fy2, k)];
+        if (q.fx3 == null || !(p.k2 > 0)) return f;
+        return [lerp(f[0], q.fx3, p.k2), lerp(f[1], q.fy3, p.k2)];
+      }
+      function inParcel(q, p) {
+        var f = placeOf(q, p), tx = p.x - p.len / 2 + f[0] * p.len, ty = N.tubeY - N.tubeH / 2 + 10 + f[1] * (N.tubeH - 20);
+        if (!(p.turn > 0)) return [tx, ty];
+        var hx = N.ductX + (f[0] - .5) * (N.tubeH - 14), hy = N.tubeY + p.down + (f[1] - .5) * (DUCT_H * p.shr - 2);
+        return [lerp(tx, hx, p.turn), lerp(ty, hy, p.turn)];
+      }
+      /* reabsorbed: down through the wall of the tubule and the wall of the capillary, then carried along by the blood at the blood's
+         own speed (VB), in the capillary's lane next to the tubule, while the red cells and the protein keep its middle (audit 5,
+         5 Dec 2026: reabsorbed glucose lay on one another and on red cells). Each enters the lane where it lies on no other rider:
+         while one passes, it takes a moment longer between the two walls */
+      /* RIDE (5 Dec 2026): that lane, followed round the curve and down the vein to the picture's edge, at the blood's speed all the
+         the way, so the red cells and the protein can flow on to the renal vein too, in the vessel's middle, as step 1 says (before,
+         they faded out before the corner). XT: where the curve starts; XEXIT: the lane's whole length, measured as an x */
+      var VB = 78, LANE = N.capY - 11, GAP = 19, BACK = [], PROT = .2 + Math.PI / 2;   /* PROT: the protein lies along the capillary */
+      var RIDE = D.line(EFF.part(EFF.near([N.tubeX0 + 44, N.capY]), 1).aside(function (f, q) { return -lerp(11, 10, D.sstep(N.capY + 6, N.capY + 64, q[1])); }), 2), RX0 = RIDE.pts[0][0];
+      var XT = N.veinX - 30, XEXIT = RX0 + RIDE.len;
+      /* the steps' stills: no particle hands over from the vein to the panel across one, so each still counts it once, whole, in
+         the vein or in the panel (film-truth, 5 Dec 2026: at the end of step 4 the sixth glucose had just left and was not yet in the
+         panel) */
+      var STILLS = (this && this.M ? this.M : []).slice(1);
+      ALL.filter(function (q) { return q.out != null; }).sort(function (a, b) { return a.out - b.out; }).forEach(function (q) {
+        q.a0 = inParcel(q, parcel(q.out))[0];
+        if (q.a0 > XT - 2 || q.a0 < RX0) console.error('nephron film: a particle joins the capillary at x = ' + Math.round(q.a0) + ', off its straight stretch');
+        var tin = q.out + 1.4, run = (XT - q.a0) / VB;
+        /* a rider ahead must be GAP clear of it; one behind it must also have passed its place half a second before it arrives,
+           while it is still coming down between the walls */
+        for (var guard = 0; guard < 400; guard++) {
+          var ph = q.a0 - VB * tin;
+          var te = tin + (XEXIT - q.a0) / VB;
+          if (BACK.every(function (o) { if (o.arr < tin || tin + run < o.tin) return true; var later = tin >= o.tin, d = later ? ph - o.ph : o.ph - ph; return d >= 0 ? d >= GAP : -d >= GAP + VB * .3; })
+            && !STILLS.some(function (b) { return b > te - .3 && b < te + .45; })) break;
+          tin += .05;
+        }
+        q.tin = tin; q.ph = q.a0 - VB * tin; q.arr = tin + run; BACK.push(q);
+      });
+      /* what is reabsorbed is not lost: it flows down the vein to the renal vein and out of the picture with the blood, and as it leaves it is
+         counted, in its own row, in the panel "back in the blood" beside the vein, so every glucose, the 4 urea and the 5 ions taken
+         back can still be counted (the animator's review, 5 Dec 2026: a stack at the foot of the vein read as blocked blood) */
+      var TAL = { x: 290, y: 318, w: 156, h: 108 }, nk = [0, 0, 0];
+      BACK.sort(function (a, b) { return a.arr - b.arr; }).forEach(function (q, r) {
+        q.te = q.tin + (XEXIT - q.a0) / VB;
+        q.tal = [TAL.x + 16 + nk[q.kind] * 23, TAL.y + 38 + q.kind * 25]; nk[q.kind]++;
+      });
+      /* the panel comes in as the first particle reaches it, never empty beside a still (a still of an empty panel "back in the blood"
+         read as "none back" while all six glucose were in the capillary) */
+      var TAL0 = Math.min.apply(null, BACK.map(function (q) { return q.te; }));
+      /* the carriers: one at each glucose's crossing (from 16 s), and one at each reabsorbed ion's (from 22.4 s) unless one stands there */
+      var CARR = [];
+      BACK.filter(function (q) { return q.kind !== 1; }).sort(function (a, b) { return a.kind - b.kind; }).forEach(function (q) {
+        if (!CARR.some(function (o) { return Math.abs(o.x - q.a0) < 16; })) CARR.push({ x: q.a0, t0: q.kind === 0 ? 16 : 22.4 });
+      });
+      function backAt(q, t) {
+        /* through the two walls to the tissue between them, where it waits if it must, then into the lane in its last 0.35 s */
+        if (t < q.tin - .35) { var a = inParcel(q, parcel(q.out)); return [q.a0, lerp(a[1], LANE - 17, ease(seg(t, q.out, Math.min(q.out + 1.05, q.tin - .35))))]; }
+        if (t < q.tin) return [q.a0, lerp(LANE - 17, LANE, ease(seg(t, q.tin - .35, q.tin)))];
+        if (t >= q.te) return null;   /* out of the picture: it is in the panel now */
+        var rp = RIDE.at((q.a0 - RX0 + (t - q.tin) * VB) / RIDE.len);
+        return [rp[0], rp[1]];
+      }
+      /* the liquid of the parcel: filtrate along the whole tubule, urine (the usual day's straw of station 7) only as it turns into the
+         collecting duct in the last step, as the words say (the main session, 5 Dec 2026: it had turned straw, and its key "urine", in
+         step 6, while still in the tubule) */
+      function liquid(t) { var u = seg(t, 35.4, 37.4), A0 = [46, 120, 168], B0 = [233, 205, 85]; return 'rgb(' + A0.map(function (v, i) { return Math.round(lerp(v, B0[i], u)); }).join(',') + ')'; }
+      var o = clocks({
+        W: W, H: H,
+        /* the picture takes the whole column, the drawing centred in it, so its key stands in its empty lower left */
+        fit: function (a) { W = a ? Math.max(600, Math.round(H * a)) : 600; this.W = W; DX = (W - 600) / 2 + SH; },
+        /* the vein to the renal vein is named from the dark space left of it, by a short level line (audit 5: its name lay over the
+           collecting duct) */
+        margins: function () { return [DX + N.veinX - 34, 20]; },
+        draw: function (c, t) {
+          var amb = this.amb, p = parcel(t);
+          screen(c, W, H, '#16283A', '#0E1D2E', function () {
+            c.save(); c.translate(DX, 0);
+            /* the capsule, the tubule and the collecting duct: one space, darker towards its walls */
+            lumen(c); c.fillStyle = '#123B56'; c.fill();
+            c.save(); lumen(c); c.clip(); c.strokeStyle = 'rgba(4,14,24,.3)'; c.lineWidth = 10; D.trace(c, TOP.pts); c.stroke(); D.trace(c, BOT.pts); c.stroke(); c.restore();
+            /* the filtrate: it fills the capsule and the start of the tubule BEHIND the glomerulus, which stays in sight; strong while
+               it forms, then faint, never gone: filtration goes on all the time, behind the small volume followed too (the educator's
+               review, 5 Dec 2026: an empty capsule made filtration look one-off; until 5 Dec it was drawn only to 12.5 s) */
+            if (t >= 6) {
+              var behind = t < 11 ? 260 : Math.max(260, parcel(Math.min(t, 35.2)).x - parcel(Math.min(t, 35.2)).len / 2 - 4);
+              c.save(); lumen(c); c.clip(); c.globalAlpha = .85 * seg(t, 6, 10.5) * (1 - .6 * seg(t, 11, 12.5));
+              var lg = c.createLinearGradient(behind - 34, 0, behind, 0); lg.addColorStop(0, 'rgb(46,120,168)'); lg.addColorStop(1, 'rgba(46,120,168,0)');
+              c.fillStyle = lg; c.fillRect(-20, 0, behind + 20, H); c.restore();
+            }
+            /* its wall, one cell thick: each cell with its nucleus */
+            D.cellWall(c, TOP, function (f, q) { return -thW(q); }, 15, WALLC);
+            D.cellWall(c, BOT, function (f, q) { return thW(q); }, 15, WALLC);
+            /* the blood vessels, drawn as one network: the efferent arteriole and the capillary (red where it leaves the glomerulus,
+               darker by the end, then down to the renal vein), the afferent arteriole, and the knot of the glomerulus */
+            var gB = c.createLinearGradient(N.tubeX0 + 10, 0, N.veinX - 24, 0); gB.addColorStop(0, '#CC4440'); gB.addColorStop(1, '#4A63B0');
+            KNOT.forEach(function (ln) { D.vessels(c, [{ ln: ln, w: 10 }], VESC); });
+            D.vessels(c, [{ ln: EFF, w: effW, fill: gB }, { ln: AFF, w: affW }].concat(STUB.map(function (ln) { return { ln: ln, w: 10, rim: false }; })), VESC);
+            /* the blood. In the afferent arteriole: red cells along one side and, in step 1, a few of the glucose, urea and ions the
+               blood carries along the other, all at one speed (26 particles had lain on one another in it: audit 5); from step 2 the
+               small volume followed is the one in the glomerulus. Every red cell lies along its vessel */
+            var aAt = function (u, off) { var q = AFF.at(lerp(.2, 1, u)); return [q[0] + q[2] * off, q[1] + q[3] * off]; };
+            for (var b = 0; b < 3; b++) { var u = ((amb * .4 + b / 3) % 1), pa = aAt(u, 6); P.rbc(c, pa[0], pa[1], 7.5, Math.min(1, u * 10, (1 - u) * 10), AFF.dir(lerp(.2, 1, u)), true); }
+            var fa = 1 - seg(t, 5, 5.6);
+            if (fa > 0) [function (x, y, a) { P.glucose(c, x, y, 7, a, .3); }, function (x, y, a) { P.urea(c, x, y, 6.4, a); }, function (x, y, a) { P.ion(c, x, y, 3.6, a); }].forEach(function (f, j) {
+              var u = ((amb * .4 + (j + .5) / 3) % 1), pa = aAt(u, -7); f(pa[0], pa[1], fa * Math.min(1, u * 10, (1 - u) * 10));
+            });
+            /* round the knot, inside its outer capillary: the red cells never leave the blood */
+            for (b = 0; b < 3; b++) { var uk = ((amb * .22 + b / 3) % 1), fk = lerp(.14, .86, uk), ka = KNOT[2].at(fk); P.rbc(c, ka[0], ka[1], 7.5, Math.min(1, uk * 8, (1 - uk) * 8), KNOT[2].dir(fk), true); }
+            P.protein(c, N.cx - 4, N.cy + 2, 5.6, 1, 5, 2, amb * .3);
+            /* out by the efferent arteriole, along the capillary beside the tubule, round the curve and on to the renal vein, at the
+               blood's speed: red cells in the vessel's middle and a protein between two of them (drawn only where the vessel is wide
+               enough to hold its drawing). They leave across the picture's edge; what is reabsorbed rides in the lane beside them */
+            var CLEN = EFF.len * (FCAP1 - FCAP0), NB = Math.round(CLEN / 56), XW = N.tubeX0 + 6;
+            for (b = 0; b < NB; b++) { var v = ((amb * VB / CLEN + b / NB) % 1), fv = lerp(FCAP0, FCAP1, v), ea = EFF.at(fv), eo = 6 * D.sstep(XW - 30, XW + 20, ea[0] + (ea[1] - N.capY) * 4); P.rbc(c, ea[0] + ea[2] * eo, ea[1] + ea[3] * eo, 7.5, Math.min(1, v * 22), EFF.dir(fv), true); }
+            var vpr = (amb * VB / CLEN + .5 / NB + Math.floor(NB * .5) / NB) % 1, fp = lerp(FCAP0, FCAP1, vpr), pe = EFF.at(fp);
+            P.protein(c, pe[0] + pe[2] * 6, pe[1] + pe[3] * 6, 5.6, D.sstep(XW, XW + 36, pe[0] + (pe[1] - N.capY) * 4), 5, 4, PROT + EFF.dir(fp));
+            /* the pressure: flat-ended bars pushing out from the knot, never an arrow of movement, and its name beside the capsule */
+            if (t >= 5 && t < 11.5) {
+              /* two short curved marks in each of four directions, pressing outwards from the knot (until 5 Dec 2026 a bar with a flat end:
+                 in biology diagrams that sign means "blocked"; never an arrow, which here means a substance moving) */
+              var pk = seg(t, 5, 6) * (1 - seg(t, 11, 11.5)); c.save(); c.globalAlpha = pk; c.strokeStyle = '#FFF3C4'; c.lineCap = 'round';
+              [[1, -.5], [.7, .8], [-.2, 1], [.9, .1]].forEach(function (d) { var an = Math.atan2(d[1], d[0]); c.lineWidth = 3; c.beginPath(); c.arc(N.cx - 4, N.cy, 37, an - .2, an + .2); c.stroke(); c.lineWidth = 2.2; c.beginPath(); c.arc(N.cx - 4, N.cy, 44, an - .15, an + .15); c.stroke(); });
+              c.fillStyle = '#FFF3C4'; c.font = '700 13px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('high pressure', N.cx + 66, N.cy - 58);
+              c.restore();
+            }
+            /* the parcel of filtrate along the tubule, and, as it turns, in the duct */
+            if (t >= 11) {
+              var base = .85 * seg(t, 11, 12.5);
+              c.save(); c.fillStyle = liquid(t);
+              /* one parcel, carried round the bend on one eased path, its shape turning from the tubule's to the duct's */
+              var T = p.turn; c.globalAlpha = base;
+              D.rr(c, lerp(p.x - p.len / 2, N.ductX - DUCT_W / 2, T), lerp(N.tubeY - N.tubeH / 2 + 5, N.tubeY + p.down - DUCT_H * p.shr / 2, T), lerp(p.len, DUCT_W, T), lerp(N.tubeH - 10, DUCT_H * p.shr, T), 12); c.fill();
+              c.restore();
+              /* its first size, dashed, while it shrinks along the tubule: most of the water has gone */
+              var d0 = span(t, 22.4, 35, .4);
+              if (d0 > .01) { c.save(); c.globalAlpha *= d0 * .9; c.setLineDash([5, 4]); c.strokeStyle = '#9FD0EE'; c.lineWidth = 1.6; D.rr(c, p.x - LEN1 / 2, N.tubeY - N.tubeH / 2 + 5, LEN1, N.tubeH - 10, 12); c.stroke(); c.restore(); }
+            }
+            /* water leaves the parcel by osmosis while it shrinks: molecules crossing the two walls into the blood */
+            var wv = span(t, 22.4, 28.6, .4) + span(t, 29.6, 33.2, .4);
+            if (wv > .01) for (var w = 0; w < 8; w++) { var wk = ((amb * .8 + w / 8) % 1), wx = p.x - p.len * .42 + w * p.len * .12; P.water(c, wx, lerp(wallY - 6, N.capY - 6, wk), 3.6, wv * Math.sin(wk * Math.PI)); }
+            /* and in the collecting duct water can still be reabsorbed (step 7's words: until 5 Dec 2026 nothing showed it): four
+               molecules leave the liquid one after another, cross the duct's wall and the vein's, and go on with the blood */
+            if (t >= 39.6 && t < 42) for (var wd = 0; wd < 4; wd++) {
+              /* once the liquid has come to rest in the duct, so each molecule is seen to leave IT (while it still moved down, a
+                 molecule was left behind above it) */
+              var w0 = 39.6 + wd * .3; if (t < w0 || t > w0 + 1.4) continue;
+              var wy = N.tubeY + p.down + [-9, 9, -2, 12][wd], wk2 = ease(seg(t, w0, w0 + .9));
+              P.water(c, lerp(N.ductX - DUCT_W / 2 + 6, N.veinX + 9, wk2), wy + Math.max(0, t - w0 - .9) * VB, 3.6, Math.min(1, (t - w0) * 5) * (1 - seg(t, w0 + .95, w0 + 1.4)));
+            }
+            /* the carrier proteins in the tubule wall, for glucose (keyed while they show) */
+            var tp = fin(t, TAL0 - .1, .35);
+            if (tp > .01) { c.save(); c.globalAlpha *= tp; D.rr(c, TAL.x, TAL.y, TAL.w, TAL.h, 10); c.fillStyle = 'rgba(12,26,40,.72)'; c.fill(); c.strokeStyle = 'rgba(160,200,230,.55)'; c.lineWidth = 1.2; c.stroke();
+              c.fillStyle = '#EAF2FA'; c.font = '600 12px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('back in the blood', TAL.x + 10, TAL.y + 15); c.restore(); }
+            /* each carrier stands where a glucose, then an ion, crosses the wall, so each passes through one (the educator's review, 5 Dec
+               2026: they had stood 9 to 23 units off), and they stay for the ions in step 5 */
+            CARR.forEach(function (q) { var cf = span(t, q.t0, 29, .4); if (cf > .01) { c.save(); c.globalAlpha *= cf; c.fillStyle = '#37D3B0'; c.strokeStyle = '#0D7A65'; c.lineWidth = 1.1; [-6, 1].forEach(function (dx) { D.rr(c, q.x + dx, wallY - 7, 5, 14, 2.5); c.fill(); c.stroke(); }); c.restore(); } });
+            var kinds = [[GL, function (x, y, a) { P.glucose(c, x, y, 7, a, .3); }], [UR, function (x, y, a) { P.urea(c, x, y, 6.4, a); }], [IO, function (x, y, a) { P.ion(c, x, y, 3.6, a); }]];
+            /* two passes: what is leaving the parcel first, so it passes BEHIND what stays */
+            for (var pass = 0; pass < 2; pass++) kinds.forEach(function (kk) {
+              kk[0].forEach(function (q, n) {
+                if ((q.out != null && t >= q.out && t < q.tin) !== (pass === 0)) return;
+                /* the small volume followed, in the blood of the glomerulus from step 2: each is forced out in its turn (so the knot never
+                   holds all 26 at once) into the capsule and the start of the tubule, spread as they will lie in the parcel */
+                var ta = 5 + q.seq * .09;
+                if (t < ta) return;
+                var dst = inParcel(q, parcel(13)); dst = [dst[0] - 30, dst[1]];
+                if (t < 10.5) { var sp = [N.cx + (q.fx1 - .5) * 36, N.cy + (q.fy1 - .5) * 30], k = ease(seg(t, ta + .25, ta + 3.1)); kk[1](lerp(sp[0], dst[0], k), lerp(sp[1], dst[1], k), Math.min(1, (t - ta) * 5)); return; }
+                if (q.out != null && t >= q.out) { var bp = backAt(q, t); if (bp) kk[1](bp[0], bp[1], 1); var ta = ease(seg(t, q.te, q.te + .35)); if (ta > 0) kk[1](q.tal[0], q.tal[1], ta); return; }
+                var ip = inParcel(q, p);
+                if (t < 13) { var m = ease(seg(t, 10.5, 13)); kk[1](lerp(dst[0], ip[0], m), lerp(dst[1], ip[1], m), 1); }
+                else kk[1](ip[0], ip[1], 1);
+              });
+            });
+            c.restore();
+          });
+        },
+        labels: function (t) {
+          var out = [{ id: 'g', text: 'glomerulus', x: N.cx + 6, y: N.cy - 34, side: 'T' }, { id: 't', text: 'tubule', x: N.tubeX0 + 200, y: N.tubeY - N.tubeH / 2, side: 'T' }];
+          out.push({ id: 'bc', text: 'Bowman’s capsule', x: N.cx - 24, y: N.cy - 55, side: 'T' });
+          out.push({ id: 'cp', text: 'capillary', x: N.tubeX0 + 120, y: N.capY + N.capH / 2, side: 'B' });
+          /* at a nephron's scale the blood drains into a vein that leads to the renal vein: named as station 6's picture names it (the
+             main session, 5 Dec 2026) */
+          out.push({ id: 'rv', text: 'to the renal vein', x: N.veinX - 17, y: 300, side: 'L' });
+          out.push({ id: 'cd', text: 'collecting duct', x: N.ductX - 8, y: N.tubeY + 90, side: 'T' });   /* left of the duct's middle: its name keeps one line */
+          out.forEach(function (q) { q.x += DX; });
+          return out;
+        },
+        read: function (t, pill) {
+          var nOut = 0; GL.forEach(function (q) { if (t >= q.tin) nOut++; });
+          pill('g', t < 10.5 ? 'in the blood' : nOut === 0 ? NG + ' filtered' : nOut < NG ? NG + ' filtered · ' + nOut + ' reabsorbed' : 'all ' + NG + ' reabsorbed', nOut === NG ? 'warm' : 'cool');
+          var uBack = 0; UR.forEach(function (q) { if (q.out != null && t >= q.tin) uBack++; });
+          pill('u', t < 10.5 ? 'in the blood' : uBack === 0 ? NU + ' filtered' : NU + ' filtered · ' + uBack + ' back · ' + (NU - uBack) + ' stay', t >= 33 ? 'warm' : 'cool');
+          pill('w', t < 10.5 ? 'in the blood' : t < 22.4 ? 'in the filtrate' : t < 28.4 ? 'being reabsorbed' : 'most reabsorbed', t >= 28.4 ? 'warm' : 'cool');
+        },
+        keyNow: function (t) {
+          var k = ['rbcD', 'protein', 'gluH', 'ureaD', 'ionS'];
+          if (t >= 16 && t < 29.4) k.push('carrier');
+          if (t >= 22.4 && t < 35.4) k.push('vol0');
+          if (t >= 6) k.push('liquid');   /* the filtrate behind the small volume followed is still drawn in the last step */
+          if ((t >= 22.4 && t < 28.6) || (t >= 29.6 && t < 33.2) || (t >= 39.6 && t < 41.9)) k.push('h2o');
+          if (t >= 36.4) k.push('urineL');
+          return k;
+        }
+      });
+      return o;
+    }
+  }));
+
+  /* =============================================================== 7. More water, less water (station `urine`) */
+  var DAYS = [{ name: 'a usual day', vol: 1500, tone: [233, 205, 85] }, { name: 'after drinking more water', vol: 2500, tone: [246, 236, 170] }, { name: 'a hot day, or exercise', vol: 800, tone: [191, 156, 34] }];   /* a deeper straw, never glucose's amber (the main session, 5 Dec 2026) */
+  L.add('waterfilm', Film({
+    title: 'More water, less water',
+    aria: 'A collecting duct reabsorbs water. On a usual day the kidneys make about 1.5 litres of urine. After drinking a large volume of water, they reabsorb less water and make a larger volume of paler, more dilute urine. On a hot day, or during exercise, they reabsorb more water and make a smaller volume of darker, more concentrated urine. The urea is the same each day.',
+    credit: 'Drawn for this lab. The volumes are typical for an adult in a day.',
+    pills: [['v', 'Urine in a day:']],
+    key: [['h2o', 'water molecule, reabsorbed'], ['capB', 'blood capillary'], ['ureaD', 'urea'], ['urineL', 'urine']],
+    M: [0, 7, 14, 21],
+    steps: [
+      { t: 0, h: 'A usual day', p: [['ig', 'The kidneys reabsorb the water the body needs and excrete the **excess**. On a usual day they make about **1.5 litres** of urine.']] },
+      { t: 7, h: 'More water than the body needs', p: [['ig', 'After you drink a large volume of water, the kidneys **reabsorb less water**, so they make a **larger volume** of **more dilute** urine, pale in colour.', 'card']] },
+      { t: 14, h: 'Less water than the body needs', p: [['ig', 'On a hot day, or during exercise, more water is lost by **sweating**. The kidneys **reabsorb more water**, so they make a **smaller volume** of **more concentrated** urine, darker yellow.', 'card'], ['ibhl', 'More **antidiuretic hormone** (ADH) puts more **aquaporins** into the collecting ducts (D3.3.10).']] }
+    ],
+    make: function () {
+      var W = 560, H = 460, DX = 0;
+      function day(t) { return t < 7 ? 0 : t < 14 ? 1 : 2; }
+      var VDC = [0, .5, .25, .75, .125, .625, .375, .875, .0625, .5625, .3125];
+      /* the duct's two walls (their faces on its liquid), and the colours of the nephron film's wall */
+      var DUCTL = D.line([[40, 10], [40, H - 20]]), DUCTR = D.line([[110, 10], [110, H - 20]]), BCAPL = D.line([[19, 10], [19, H - 20]]), BCAPR = D.line([[131, 10], [131, H - 20]]);
+      var DWALL = { fill: '#E3A552', line: 'rgba(118,66,12,.8)', nucleus: 'rgba(112,58,12,.85)', edge: '#8A5416', inner: '#F4CB8C' };
+      return clocks({
+        W: W, H: H,
+        /* the whole column, the drawing centred: its key stands at the lower right, beside the cylinders, never under them */
+        fit: function (a) { W = a ? Math.max(560, Math.round(H * a)) : 560; this.W = W; DX = (W - 560) / 2; },
+        draw: function (c, t) {
+          var amb = this.amb;
+          screen(c, W, H, '#16283A', '#0E1D2E', function () {
+            c.save(); c.translate(DX, 0);
+            /* the collecting duct in the medulla, water leaving it (more or fewer molecules a second): each molecule crosses the wall
+               whole and fades only once it is out of the duct */
+            var X = 40, Y = 40, Wd = 70, Hd = H - 90;
+            /* a stretch of the duct, cut lengthways, in the tissue of the medulla: its wall one cell thick (the nephron film's own
+               wall), its liquid deeper in colour towards the walls */
+            c.save(); D.rr(c, X - 30, Y - 10, Wd + 60, Hd + 20, 10); c.clip();
+            var gT = c.createLinearGradient(X - 30, 0, X + Wd + 30, 0); gT.addColorStop(0, '#33303E'); gT.addColorStop(.5, '#3E3443'); gT.addColorStop(1, '#33303E'); c.fillStyle = gT; c.fillRect(X - 30, Y - 10, Wd + 60, Hd + 20);
+            var gD = c.createLinearGradient(X, 0, X + Wd, 0); gD.addColorStop(0, '#1F587E'); gD.addColorStop(.3, '#2E76A4'); gD.addColorStop(.7, '#2E76A4'); gD.addColorStop(1, '#1F587E'); c.fillStyle = gD; c.fillRect(X, Y - 10, Wd, Hd + 20);
+            D.cellWall(c, DUCTL, 9, 15, DWALL); D.cellWall(c, DUCTR, -9, 15, DWALL);
+            /* a blood capillary at each side: the water that is reabsorbed enters the blood (it had faded in a dark band: the independent
+               review, 5 Dec 2026) */
+            D.vessels(c, [{ ln: BCAPL, w: 13 }, { ln: BCAPR, w: 13 }], { wall: '#F2B9AC', fill: '#C8403F', wallW: 1.4, shine: .16 });
+            c.restore();
+            /* the rate changes with the day: each molecule keeps its own place in the cycle (spread for any count: the van der Corput
+               order), so a change of rate fades molecules in or out over 1.5 s and none jumps (the motion probe, 5 Dec 2026) */
+            var RATE = [6, 3, 11], dn = day(t), rNow = dn === 0 ? RATE[0] : lerp(RATE[dn - 1], RATE[dn], ease(seg(t, dn * 7, dn * 7 + 1.5)));
+            for (var i = 0; i < 11; i++) { var vis = clamp(rNow - i, 0, 1); if (vis <= .01) continue; var k = ((amb * .7 + VDC[i]) % 1), side = i % 2 ? 1 : -1, x = X + Wd / 2 + side * k * (Wd / 2 + 21), y = Y + 30 + i * (Hd - 60) / 10;   /* each ends in a capillary; a row each, so none lies on another */ P.water(c, x, y, 6.5, vis * Math.min(1, k / .08) * (1 - seg(k, .78, 1))); }
+            /* each day's urine in its own measuring cylinder, side by side: each fills in its own step and the earlier ones stay, so the
+               last still compares all three (one cylinder that rose and fell had looked like stored urine losing water: the educator's
+               review, 5 Dec 2026); the same 12 urea in each. They stand left of the key, in the picture's lower right */
+            var CY = 36, CH = H - 80, CW = 50, GAP = 12, CX0 = 168, now = day(t);
+            c.fillStyle = '#EAF2FA'; c.font = '500 12px Inter, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+            /* the scale: numbers only, its unit written once above it (a lone "l" read as "I": audit 4); faint lines across all three */
+            for (var v = 0; v <= 3000; v += 500) { var yy = CY + CH * (1 - v / 3000); c.fillRect(CX0 - 8, yy, 8, 1.4); c.fillText(v === 0 ? '0' : (v / 1000).toFixed(1).replace('.0', ''), CX0 - 12, yy);
+              if (v > 0) { c.save(); c.strokeStyle = 'rgba(214,236,250,.22)'; c.lineWidth = 1; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(CX0, yy); c.lineTo(CX0 + 3 * CW + 2 * GAP, yy); c.stroke(); c.restore(); } }
+            c.textAlign = 'center'; c.fillText('litres', CX0 - 24, CY - 18);
+            DAYS.forEach(function (dy, n) {
+              var ap = n === 0 ? 1 : fin(t, n * 7, .4); if (ap <= .01) return;
+              var CX = CX0 + n * (CW + GAP), fl = ease(seg(t, n * 7 + .3, n * 7 + 3.3)), lev = CY + CH * (1 - dy.vol / 3000 * fl);
+              c.save(); c.globalAlpha *= ap;
+              /* a measuring cylinder: glass with a lip and a foot, its marks every half litre, the urine's surface curved (a meniscus) */
+              var gl = n === now ? .95 : .6, bot = CY + CH;
+              c.fillStyle = 'rgba(214,236,250,.10)'; c.fillRect(CX, CY, CW, CH);
+              if (fl > .001) {
+                var tn = dy.tone, gU = c.createLinearGradient(CX, 0, CX + CW, 0);
+                gU.addColorStop(0, 'rgb(' + tn.map(function (v) { return Math.round(v * .86); }).join(',') + ')'); gU.addColorStop(.3, 'rgb(' + tn.join(',') + ')'); gU.addColorStop(.75, 'rgb(' + tn.join(',') + ')'); gU.addColorStop(1, 'rgb(' + tn.map(function (v) { return Math.round(v * .86); }).join(',') + ')');
+                c.fillStyle = gU; c.beginPath(); c.moveTo(CX + 2, lev); c.quadraticCurveTo(CX + CW / 2, lev + 5, CX + CW - 2, lev); c.lineTo(CX + CW - 2, bot - 2); c.lineTo(CX + 2, bot - 2); c.closePath(); c.fill();
+                c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(CX + 2, lev); c.quadraticCurveTo(CX + CW / 2, lev + 5, CX + CW - 2, lev); c.stroke();
+              }
+              c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(CX + 5, CY + 6, 4, CH - 12);                                       /* the light on the glass */
+              c.strokeStyle = 'rgba(214,236,250,' + gl * .6 + ')'; c.lineWidth = 1; c.beginPath();
+              for (var mk = 500; mk < 3000; mk += 500) { var my = CY + CH * (1 - mk / 3000); c.moveTo(CX + CW - (mk % 1000 ? 9 : 14), my); c.lineTo(CX + CW - 1, my); }
+              c.stroke();
+              c.strokeStyle = 'rgba(214,236,250,' + gl + ')'; c.lineWidth = n === now ? 2.2 : 1.6; c.lineJoin = 'round'; c.lineCap = 'round';
+              c.beginPath(); c.moveTo(CX - 3, CY - 2); c.lineTo(CX, CY + 2); c.lineTo(CX, bot); c.lineTo(CX + CW, bot); c.lineTo(CX + CW, CY + 2); c.lineTo(CX + CW + 3, CY - 2); c.stroke();
+              c.fillStyle = 'rgba(214,236,250,' + gl * .85 + ')'; D.rr(c, CX - 4, bot, CW + 8, 5, 2.5); c.fill();
+              for (var u = 0; u < 12; u++) { var ux = CX + 10 + (u % 4) * (CW - 20) / 3, uy = lev + 12 + Math.floor(u / 4) * Math.max(10, (CY + CH - lev - 24) / 3); P.urea(c, ux, Math.min(uy, CY + CH - 10), 4.6, fl); }
+              /* its day, written under it */
+              c.fillStyle = n === now ? '#FFF3C4' : 'rgba(234,242,250,.8)'; c.font = (n === now ? '600' : '500') + ' 11px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+              c.fillText(['usual day', 'more water', 'less water'][n], CX + CW / 2, CY + CH + 11);
+              c.restore();
+            });
+            c.restore();
+          });
+        },
+        labels: function (t) {
+          /* each cylinder's day is written under it, on the picture */
+          /* the duct named short: the key names the water reabsorbed (the longer name had covered the scale's unit) */
+          return [{ id: 'cd', text: 'collecting duct', x: 75 + DX, y: 60, side: 'T' }];
+        },
+        read: function (t, pill) { var d = DAYS[day(t)]; pill('v', (d.vol / 1000).toFixed(1) + ' litres, ' + (day(t) === 1 ? 'pale and more dilute' : day(t) === 2 ? 'dark and more concentrated' : 'yellow'), 'cool'); },
+        keyNow: function () { return ['h2o', 'capB', 'ureaD', 'urineL']; }
+      });
+    }
+  }));
+
+  /* =============================================================== 8. Dialysis (station `failure`): the 0610 syllabus until 2022 */
+  /* The dialyser: blood flows along the top channel to the right, dialysis fluid along the bottom channel to the left. Each particle
+     moves straight with the random speed it was given, carried by its liquid's flow, and turns only where it meets a wall, the
+     membrane or another particle; a small particle that meets a pore crosses. Two particles that meet bounce apart, as molecules do
+     (their speeds along the line between them are exchanged, the heavier moving less), so none ever lies on another (the main
+     session, 5 Dec 2026: protein chains and red cells had lain on one another in the stills). Each enters and leaves under its
+     channel's end, never appearing or vanishing inside it. Fresh fluid enters with no urea and with glucose and ions at the blood's
+     normal concentrations; the blood enters with much urea and a little excess of ions. Counted as they leave. */
+  var DW = 600, DH = 440, CH = { y0: 70, y1: 200, y2: 214, y3: 344 }, PORE = 14, PORES = [];
+  for (var pi = 0; pi < 18; pi++) PORES.push(30 + pi * 31);
+  /* each particle's reach (its drawing's, a protein's chain and knobs included) and its mass, for the walls and for meeting another */
+  var DRAD = { urea: 5, glu: 5.6, ion: 3, rbc: 9.5, protein: 13.6 }, DMASS = { urea: 1, glu: 1, ion: 1, rbc: 5, protein: 5 };
+  function drad(q) { return DRAD[q.k] || 4; }
+  function dialSim() {
+    var r = (function (s) { return function () { s = (s * 16807) % 2147483647; return (s % 100000) / 100000; }; })(7);
+    var parts = [], st = { t: 0, outBloodUrea: 0, inBloodUrea: 0, outFluidUrea: 0 }, api = { parts: function () { return parts; }, step: step, st: st, story: null };
+    function spawn(kind, top, x) {
+      var big = kind === 'rbc' || kind === 'protein', ang = r() * TAU, sp = big ? 18 : 40, rd = DRAD[kind] || 4, y = 0;
+      /* born in free room: a few tries for a place on no other particle near the channel's end */
+      for (var tr = 0; tr < 6; tr++) {
+        y = top ? lerp(CH.y0 + rd, CH.y1 - rd, r()) : lerp(CH.y2 + rd, CH.y3 - rd, r());
+        if (!parts.some(function (o) { return o.top === top && o.k !== 'none' && Math.hypot(o.x - x, o.y - y) < (DRAD[o.k] || 4) + rd; })) break;
+      }
+      parts.push({ k: kind, top: top, x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, big: big });
+    }
+    /* what each flow brings, in exact shares, in a shuffled order that repeats every 25: the blood 8 urea, 4 glucose, 8 ions, 3 red cells
+       and 2 proteins; the fluid 4 glucose (the blood's own share: the same concentration), 3 ions (clearly fewer: healthy plasma's, the
+       blood holding an excess) and no urea. Measured over each step (5 Dec 2026): drawn at random, the shares had swung the glucose of
+       a channel by about 4 either way, and the fluid, with ions at 28 % of its inflow against the blood's 34 %, had held more ions than
+       the blood, as if the gradient ran into the blood */
+    function deal(spec) { var a = []; Object.keys(spec).forEach(function (k) { for (var i = 0; i < spec[k]; i++) a.push(k); }); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+    var SEQ_T = deal({ urea: 8, glu: 4, ion: 8, rbc: 3, protein: 2 }), SEQ_B = deal({ glu: 4, ion: 3, none: 18 }), nT = 0, nB = 0;
+    function inlet(top, n) {
+      for (var i = 0; i < n; i++) {
+        var x = top ? -16 : DW + 16;
+        if (top) spawn(SEQ_T[nT++ % SEQ_T.length], true, x);
+        else spawn(SEQ_B[nB++ % SEQ_B.length], false, x);
+      }
+    }
+    /* both channels start as full as their flows keep them (a channel's particles had grown by half through the film) */
+    for (var k = 0; k < 150; k++) { inlet(true, 1); parts[parts.length - 1].x = r() * DW; inlet(false, 1); if (parts[parts.length - 1]) parts[parts.length - 1].x = r() * DW; }
+    parts = parts.filter(function (q) { return q.k !== 'none'; });
+    /* the first picture: no particle on another (they are moved apart before anything is drawn) */
+    for (var it = 0; it < 80; it++) meet(1e9, false);
+    var acc = 0;
+    /* two particles of one channel that touch: pushed apart gently (a pixel a step at most: never a jump), and, if they were meeting,
+       bounced apart (equal and opposite pushes along the line between them: an elastic collision) */
+    function meet(most, bounce) {
+      for (var i = 0; i < parts.length; i++) {
+        var a = parts[i]; if (a.k === 'none') continue;
+        for (var j = i + 1; j < parts.length; j++) {
+          var b = parts[j]; if (b.k === 'none' || (a.pore != null && b.pore != null)) continue;
+          /* one in a pore is held by the pore: one in a channel bounces off it as off a wall */
+          if (a.pore != null || b.pore != null) { offPore(a.pore != null ? a : b, a.pore != null ? b : a, most); continue; }
+          if (b.top !== a.top) continue;
+          var dx = b.x - a.x, dy = b.y - a.y, m = drad(a) + drad(b);
+          if (dx > m || dx < -m || dy > m || dy < -m) continue;
+          var d = Math.hypot(dx, dy); if (d >= m) continue;
+          if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+          var nx = dx / d, ny = dy / d, ma = DMASS[a.k] || 1, mb = DMASS[b.k] || 1, rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (bounce && rv < 0) { var J = 2 * rv / (ma + mb); a.vx += J * mb * nx; a.vy += J * mb * ny; b.vx -= J * ma * nx; b.vy -= J * ma * ny; }
+          /* beyond a channel's end nobody sees a particle: there it is moved at once, and it takes the whole push from one in sight */
+          var ha = a.x < -drad(a) || a.x > DW + drad(a), hb = b.x < -drad(b) || b.x > DW + drad(b), wa = ha && !hb ? 1 : hb && !ha ? 0 : mb / (ma + mb);
+          var pa = Math.min((m - d) * wa, ha ? Math.max(most, 4) : most), pb = Math.min((m - d) * (1 - wa), hb ? Math.max(most, 4) : most);
+          a.x -= nx * pa; a.y -= ny * pa; b.x += nx * pb; b.y += ny * pb;
+        }
+      }
+      /* a push never takes a particle into a wall or the membrane */
+      parts.forEach(function (q) { if (q.pore != null) return; var rd = drad(q), lo = q.top ? CH.y0 + rd : CH.y2 + rd, hi = q.top ? CH.y1 - rd : CH.y3 - rd; q.y = Math.max(lo, Math.min(hi, q.y)); });
+    }
+    function offPore(o, q, most) {
+      var dx = q.x - o.x, dy = q.y - o.y, m = drad(o) + drad(q);
+      if (dx > m || dx < -m || dy > m || dy < -m) return;
+      var d = Math.hypot(dx, dy); if (d >= m || d < 1e-6) return;
+      var nx = dx / d, ny = dy / d, rv = q.vx * nx + q.vy * ny, pq = Math.min(m - d, most);
+      if (rv < 0) { q.vx -= 2 * rv * nx; q.vy -= 2 * rv * ny; }
+      q.x += nx * pq; q.y += ny * pq;
+    }
+    /* a pore takes one particle at a time; one in the channel it comes out into is bounced aside (offPore). Its far mouth is not asked
+       to be clear: that made crossing into the crowded blood rarer than out of it, so glucose gathered in the fluid (the review) */
+    function poreAt(q) {
+      for (var i = 0; i < PORES.length; i++) if (Math.abs(q.x - PORES[i]) < PORE / 2) {
+        if (parts.some(function (o) { return o !== q && o.pore === i; })) return null;
+        return i;
+      }
+      return null;
+    }
+    function step(dt) {
+      st.t += dt; acc += dt;
+      while (acc > .12) { acc -= .12; inlet(true, 1); inlet(false, 1); parts = parts.filter(function (q) { return q.k !== 'none'; }); }
+      /* the pores open when the film's second step begins (the fresh fluid holds no urea until then); then a small particle crosses
+         either way, from the blood into the fluid and from the fluid into the blood: the membrane is tested before any wall (audit 2,
+         4 Dec 2026: the fluid's own side of the membrane had been read as a wall first, so nothing ever crossed back, and glucose and
+         ions piled up in the fluid) */
+      /* and only once the film's STORY has reached step 2 (api.story, set by the film): the simulation runs on the ambient clock while
+         a step waits, and urea had entered the fresh fluid in step 1 when a pupil read before pressing Next (the educator's review) */
+      var open = st.t >= 6.4 && !(api.story != null && api.story < 6.4);
+      parts.forEach(function (q) {
+        var rad = drad(q);
+        /* in a pore it goes straight through, at its own speed, out of the flow: it had crossed the membrane in one frame (the motion
+           probe of 5 Dec 2026); it keeps its sideways speed for when it leaves, so it never turns off nothing */
+        if (q.pore != null) {
+          q.y += q.vy * dt;
+          if (q.y < CH.y1 - rad - 1) { q.top = true; q.pore = null; } else if (q.y > CH.y2 + rad + 1) { q.top = false; q.pore = null; }
+          return;
+        }
+        var flow = q.top ? 34 : -34;
+        q.x += (q.vx + flow) * dt; q.y += q.vy * dt;
+        var atMem = q.top ? q.y > CH.y1 - rad : q.y < CH.y2 + rad;
+        if (atMem) {
+          var pore = open && !q.big ? poreAt(q) : null;
+          if (pore != null) q.pore = pore;
+          else if (q.top) { q.y = CH.y1 - rad; q.vy = -Math.abs(q.vy); } else { q.y = CH.y2 + rad; q.vy = Math.abs(q.vy); }
+        }
+        /* the channels' outer walls */
+        if (q.top && q.y < CH.y0 + rad) { q.y = CH.y0 + rad; q.vy = Math.abs(q.vy); }
+        if (!q.top && q.y > CH.y3 - rad) { q.y = CH.y3 - rad; q.vy = -Math.abs(q.vy); }
+      });
+      meet(1, true);
+      /* each leaves under its channel's end, once it is wholly past it; one pushed back past its inlet waits there, out of sight (it
+         had been deleted: the crowded blood lost a third of its ions that way, and held fewer than the fluid; the educator's review) */
+      parts = parts.filter(function (q) {
+        if (q.top && q.x > DW + drad(q) + 1) { if (q.k === 'urea') st.outBloodUrea++; return false; }
+        if (!q.top && q.x < -drad(q) - 1) { if (q.k === 'urea') st.outFluidUrea++; return false; }
+        if (q.top && q.x < -30) q.x = -30; else if (!q.top && q.x > DW + 30) q.x = DW + 30;
+        return true;
+      });
+    }
+    return api;
+  }
+  /* for tools/motion-truth.mjs: the same simulation, to run and measure (rad: each particle's reach) */
+  global.ExDial = { sim: dialSim, CH: CH, PORES: PORES, PORE: PORE, W: DW, rad: drad };
+  L.add('dialfilm', Film({
+    title: 'Dialysis',
+    aria: 'Inside a dialysis machine. The patient’s blood flows along one side of a partially permeable membrane, and dialysis fluid flows the other way. Urea diffuses from the blood into the fluid. Glucose crosses both ways equally, because the fluid has the blood’s normal concentration of glucose. Blood cells and proteins are too large to cross.',
+    credit: 'Drawn for this lab. The membrane’s pores are drawn far larger than they are; only a few particles are drawn.',
+    pills: [['u', 'Urea in the blood:'], ['f', 'Urea in the fluid:']],
+    /* its key in the empty lower left, in two columns: at the lower right it covered "fresh dialysis fluid" (5 Dec 2026) */
+    keyLeft: true, keyWide: true,
+    key: [['ureaD', 'urea'], ['gluH', 'glucose'], ['ionS', 'ions'], ['rbcD', 'red blood cell'], ['protein', 'protein']],
+    M: [0, 6, 13, 20, 26],
+    steps: [
+      { t: 0, h: 'Blood and dialysis fluid', p: [['old', 'The patient’s blood flows along one side of a **partially permeable membrane**; **dialysis fluid** flows in the opposite direction along the other side of the membrane.']] },
+      { t: 6, h: 'Urea diffuses out', p: [['old', 'The fluid contains **no urea**, so **urea diffuses** from the blood into the fluid, down its **concentration gradient**.']] },
+      { t: 13, h: 'Glucose and ions stay balanced', p: [['old', 'The fluid contains **glucose** and **ions** at the concentrations of healthy blood plasma: glucose crosses both ways equally, so **none is lost**; only the **excess ions** diffuse out.']] },
+      { t: 20, h: 'Cells and proteins stay', p: [['old', '**Blood cells** and **proteins** are too large for the pores of the membrane: they remain in the blood.']] }
+    ],
+    make: function () {
+      var sim = dialSim(), simT = 0, W = DW, H = DH, DX = 0;
+      function hiAt(t) { return t < 6 ? null : t < 13 ? ['urea'] : t < 20 ? ['glu', 'ion'] : ['rbc', 'protein']; }
+      function aOf(k, t) {
+        var b = [6, 13, 20].filter(function (x) { return t >= x; }).pop(), now = hiAt(t), was = hiAt(b == null ? 0 : b - .01);
+        var a1 = !now || now.indexOf(k) >= 0 ? 1 : .28, a0 = !was || was.indexOf(k) >= 0 ? 1 : .28;
+        return b == null ? a1 : lerp(a0, a1, seg(t, b, b + .6));
+      }
+      function runTo(t) { var dt = 1 / 30; sim.story = o.st; while (simT < t) { sim.step(dt); simT += dt; } }
+      /* a particle wholly beyond a channel's end is not in the picture: not drawn, not counted */
+      function seen(q) { var rd = drad(q); return q.x > -rd && q.x < DW + rd; }
+      var o = clocks({
+        W: W, H: H,
+        /* the whole column, the dialyser centred in it (it had run 3 px past a narrow column) */
+        fit: function (a) { W = a ? Math.max(DW, Math.round(H * a)) : DW; this.W = W; DX = (W - DW) / 2; },
+        /* a seek forward runs on from where the simulation stands (the same steps as from the start); only a seek back starts it again */
+        seek: function (t) { o.st = t; o.amb = t; if (t < simT) { sim = dialSim(); simT = 0; } runTo(t); },
+        to: function (t) { o.amb += Math.max(0, t - o.st); o.st = t; runTo(o.amb); },
+        idle: function (dt) { o.amb += dt; runTo(o.amb); },
+        draw: function (c, t) {
+          screen(c, W, H, '#16283A', '#0E1D2E', function () {
+            c.save(); c.translate(DX, 0); var W = DW;
+            /* the two channels, each deeper in colour towards its walls, between the dialyser's own walls; and the membrane: pieces
+               of membrane with pores between them, where the two liquids meet (it had been a white bar with black gaps) */
+            c.save(); c.beginPath(); c.rect(0, CH.y0 - 7, W, CH.y3 - CH.y0 + 14); c.clip();
+            A.channel(c, 0, W, CH.y0, CH.y1, '#6A2638', '#4C1A2A');
+            A.channel(c, 0, W, CH.y2, CH.y3, '#22587A', '#184058');
+            [[CH.y0 - 7, CH.y0], [CH.y3, CH.y3 + 7]].forEach(function (yy) { var gw = c.createLinearGradient(0, yy[0], 0, yy[1]); gw.addColorStop(0, '#C9D6E2'); gw.addColorStop(1, '#8496A8'); c.fillStyle = gw; c.fillRect(0, yy[0], W, 7); });
+            A.poreMembrane(c, 0, W, CH.y1, CH.y2, PORES, PORE, '#5A2030', '#1E4E6A');
+            c.restore();
+            /* the flows */
+            c.fillStyle = 'rgba(255,243,196,.85)'; c.font = '600 13px Inter, sans-serif'; c.textBaseline = 'middle';
+            c.textAlign = 'left'; c.fillText('blood from the patient →', 12, CH.y0 - 18); c.textAlign = 'right'; c.fillText('← fresh dialysis fluid', W - 12, CH.y3 + 20);
+            /* each step brings its own substance forward (urea; then glucose and ions; then cells and proteins), the rest fades back.
+               Drawn inside the two channels and the pores only, so each enters and leaves under a channel's end */
+            c.save(); c.beginPath(); c.rect(0, CH.y0, W, CH.y1 - CH.y0); c.rect(0, CH.y2, W, CH.y3 - CH.y2); PORES.forEach(function (px) { c.rect(px - PORE / 2, CH.y1, PORE, CH.y2 - CH.y1); }); c.clip();
+            sim.parts().forEach(function (q) {
+              if (!seen(q)) return;
+              var a = aOf(q.k, t);
+              if (q.k === 'urea') P.urea(c, q.x, q.y, 5, a);
+              else if (q.k === 'glu') P.glucose(c, q.x, q.y, 5.4, a, .3);
+              else if (q.k === 'ion') P.ion(c, q.x, q.y, 2.8, a);
+              /* a red cell face on and a protein folded close, each plainly wider than a pore (side on, a cell and a long chain had looked
+                 thin enough to pass: the independent review, 5 Dec 2026) */
+              else if (q.k === 'rbc') P.rbc(c, q.x, q.y, 9, a, q.x * .02);
+              else if (q.k === 'protein') P.protein(c, q.x, q.y, 5, a, 6, 15, q.x * .01);
+            });
+            c.restore(); c.restore();
+          });
+        },
+        /* the membrane is the whole band: named right of the middle, so the key keeps the lower left corner (5 Dec 2026) */
+        labels: function () { return [{ id: 'm', text: 'partially permeable membrane', x: DX + DW * .62, y: (CH.y1 + CH.y2) / 2, side: 'B' }]; },
+        read: function (t, pill) {
+          var P0 = sim.parts(), ub = 0, uf = 0;
+          P0.forEach(function (q) { if (q.k === 'urea' && seen(q)) { if (q.top) ub++; else uf++; } });
+          pill('u', ub + ' urea in the blood channel', 'warm'); pill('f', uf + ' urea in the fluid channel', 'cool');
+        },
+        keyNow: function () { return ['ureaD', 'gluH', 'ionS', 'rbcD', 'protein']; }
+      });
+      return o;
+    }
+  }));
+})(window);
