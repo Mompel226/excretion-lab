@@ -979,7 +979,9 @@
           /* the duct named short: the key names the water reabsorbed (the longer name had covered the scale's unit) */
           return [{ id: 'cd', text: 'collecting duct', x: 75 + DX, y: 60, side: 'T' }];
         },
-        read: function (t, pill) { var d = DAYS[day(t)]; pill('v', (d.vol / 1000).toFixed(1) + ' litres, ' + (day(t) === 1 ? 'pale and more dilute' : day(t) === 2 ? 'dark and more concentrated' : 'yellow'), 'cool'); },
+        /* the volume as it is drawn, 1.5, 2.5 and 0.75: rounded to one place, the hot day's 0.75 litres had read "0.8 litres" under a
+           cylinder that stands at 0.75 (the main session, 5 Dec 2026, on the live lab) */
+        read: function (t, pill) { var d = DAYS[day(t)]; pill('v', String(d.vol / 1000) + ' litres, ' + (day(t) === 1 ? 'pale and more dilute' : day(t) === 2 ? 'dark and more concentrated' : 'yellow'), 'cool'); },
         keyNow: function () { return ['h2o', 'capB', 'ureaD', 'urineL']; }
       });
     }
