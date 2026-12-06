@@ -32,7 +32,7 @@ the questions say right or wrong, never the answer.
 | 🧍 **One real body** | a body from medical scans: follow carbon dioxide to the lungs, urea from the liver to the kidneys, and undigested food to the anus |
 | 🧊 **The urinary system in 3D** | the real kidneys, ureters, bladder, urethra and renal vessels of one measured body: turn it, press a part |
 | 🔪 **A real kidney** | a lamb's kidney cut lengthways, as in the dissection, beside a drawing of the same cut: cortex, medulla, pelvis |
-| 🎬 **Eight animations** | excreted or egested? · amino acids in the liver · from the liver to the kidneys · follow the urine · from a kidney to a nephron · the nephron at work · more water, less water · dialysis |
+| 🎬 **Nine animations** | excreted or egested? · amino acids in the liver · from the liver to the kidneys · follow the urine · from a kidney to a nephron · the parts of a nephron · the nephron at work · more water, less water · dialysis |
 | 🔢 **Every particle counted** | in the nephron, 6 glucose are filtered and all 6 reabsorbed; of 10 urea, 4 diffuse back and 6 stay; the three liquids are compared in equal volumes |
 | 📖 **A shared glossary** | one wording per term, the same in every lab; press 한국어, 中文 or 日本語 to see each word's name in Korean, Chinese or Japanese (the definitions stay in English) |
 | 🎓 **IB and beyond, your choice** | a switch at the top of every station's Learn tab, *Show IB and beyond the syllabus*: on the first time a pupil opens the lab; turned off, it hides the IB lines and the ideas beyond the IGCSE syllabus |

@@ -55,7 +55,8 @@
       return true;
     });
   }
-  function clipCut(c, part) { if (part && part.cut) { var q = part.cut; c.beginPath(); c.rect(q[0], q[1], q[2] - q[0], q[3] - q[1]); c.clip(); } }
+  /* cut: one rectangle [x0, y0, x1, y1], or several (a part that no single rectangle holds: the nephron's distal tubule) */
+  function clipCut(c, part) { if (part && part.cut) { var Q = Array.isArray(part.cut[0]) ? part.cut : [part.cut]; c.beginPath(); Q.forEach(function (q) { c.rect(q[0], q[1], q[2] - q[0], q[3] - q[1]); }); c.clip(); } }
   function proto(art) {
     art.draw = function (c, x, y, s, a) {
       if (!art.ok) return;
@@ -91,7 +92,7 @@
     art.box = function (part) {
       var list = pick(art, part), b = [1e9, 1e9, -1e9, -1e9];
       list.forEach(function (sh) { b[0] = Math.min(b[0], sh.box[0]); b[1] = Math.min(b[1], sh.box[1]); b[2] = Math.max(b[2], sh.box[2]); b[3] = Math.max(b[3], sh.box[3]); });
-      if (part && part.cut) { var q = part.cut; b = [Math.max(b[0], q[0]), Math.max(b[1], q[1]), Math.min(b[2], q[2]), Math.min(b[3], q[3])]; }
+      if (part && part.cut) { var Q = Array.isArray(part.cut[0]) ? part.cut : [part.cut], q = [Math.min.apply(null, Q.map(function (r) { return r[0]; })), Math.min.apply(null, Q.map(function (r) { return r[1]; })), Math.max.apply(null, Q.map(function (r) { return r[2]; })), Math.max.apply(null, Q.map(function (r) { return r[3]; }))]; b = [Math.max(b[0], q[0]), Math.max(b[1], q[1]), Math.min(b[2], q[2]), Math.min(b[3], q[3])]; }
       return b;
     };
     return art;

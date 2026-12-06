@@ -425,7 +425,12 @@
     /* the knot only (shape 71 is the arteriole that runs to it: lit, it spilled the glomerulus onto the efferent arteriole, audit 2) */
     glom: { idx: [93, 104, 105, 95, 96, 97, 98, 99, 100, 101, 102, 103, 162, 163, 164, 165, 166, 167], cut: [40, 34, 98, 96] },
     capsule: { idx: [20, 21, 66, 67, 68, 69, 70] },
-    tubule: { idx: [14, 28], cut: [0, 0, 212, 385] },
+    /* the tubule is ONE shape in Servier's drawing: its three parts are cut from it by rectangles (6 Dec 2026, Daniel: "right now you
+       just have tubule in general"). The proximal convoluted tubule: the coils beside the capsule; the loop of Henle: the two long
+       limbs below them; the distal convoluted tubule: the coils on the collecting duct's side */
+    pct: { idx: [14, 28], cut: [0, 0, 150, 112] },
+    loop: { idx: [14, 28], cut: [0, 112, 172, 385] },
+    dct: { idx: [14, 28], cut: [[150, 0, 212, 112], [172, 112, 212, 385]] },
     duct: { idx: [14, 42], cut: [212, 176, 252, 385] },
     /* the vessels keep their own red and blue when lit (an amber tint had turned the vein khaki): outlined, not tinted */
     vessels: { idx: [3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 35, 36, 37, 168, 71, 106, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 120, 121, 122, 123, 169, 170, 171], keep: true }
@@ -452,7 +457,9 @@
         function lab(id, text, x, y, side) { L.push({ id: id, text: text, x: L0.x + x * L0.s, y: L0.y + y * L0.s, side: side }); }
         if (!cur || cur === 'glom') lab('g', 'glomerulus', 70, 66, 'T');
         if (!cur || cur === 'capsule') lab('c', 'Bowman’s capsule', 52, 62, 'T');
-        if (!cur || cur === 'tubule') lab('t', 'tubule', 137, 240, 'B');
+        if (cur === 'pct') lab('p', 'proximal convoluted tubule', 110, 20, 'T');
+        if (!cur || cur === 'loop') lab('l', 'loop of Henle', 137, 240, 'B');
+        if (cur === 'dct') lab('dc', 'distal convoluted tubule', 180, 40, 'T');
         if (!cur || cur === 'duct') lab('d', 'collecting duct', 230, 330, 'B');
         /* both vessels named from their tops, with short lines; the capillaries' name ends on a capillary, not on the tubule */
         if (cur === 'vessels') { lab('a', 'from the renal artery', 24, 96, 'T'); lab('v', 'to the renal vein', 7, 158, 'B');   /* from below, on the dark band: at the side its words lay on the white drawing */ lab('k', 'capillaries round the tubule', 165, 49, 'T'); }
@@ -460,10 +467,10 @@
       }
     };
     var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the tubule, the collecting duct, and the capillaries round the tubule.', barLabel: 'Choose a part', liveNames: false,
-      buttons: [['glom', 'Glomerulus'], ['capsule', 'Capsule'], ['tubule', 'Tubule'], ['duct', 'Collecting duct'], ['vessels', 'Blood vessels']],
+      buttons: [['glom', 'Glomerulus'], ['capsule', 'Capsule'], ['pct', 'Proximal tubule'], ['loop', 'Loop of Henle'], ['dct', 'Distal tubule'], ['duct', 'Collecting duct'], ['vessels', 'Blood vessels']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     SA.on(function () { if (V) { V.names(); V.paint(); } });
-    function sync() { pressAll(V, ['glom', 'capsule', 'tubule', 'duct', 'vessels'], cur); V.names(); V.paint(); }
+    function sync() { pressAll(V, ['glom', 'capsule', 'pct', 'loop', 'dct', 'duct', 'vessels'], cur); V.names(); V.paint(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'One nephron and its blood vessels',
       credit: SERVIER + ' A real nephron is about 3 cm long, and a kidney has about a million.',

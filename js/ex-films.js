@@ -86,7 +86,7 @@
     steps: [
       { t: 0, h: 'Carbon dioxide forms in cells', p: [['ig', 'Cells release energy by **aerobic respiration**. Aerobic respiration forms **carbon dioxide**, a waste product of metabolism. The carbon dioxide diffuses out of the cell and into the blood.', 'card']] },
       { t: 7, h: 'Carbon dioxide leaves through the lungs', p: [['ig', 'The blood carries the **carbon dioxide** to the **lungs**. The carbon dioxide diffuses from the blood into the air in the alveoli, and leaves the body in **expired air**: carbon dioxide is **excreted** through the lungs.', 'card']] },
-      { t: 17, h: 'Urea forms in the liver', p: [['ig', '**Urea** is a waste product that contains nitrogen. Urea is formed in the **liver** from excess amino acids. Urea is **toxic**: it harms cells. So the body must excrete urea.', 'card']] },
+      { t: 17, h: 'Urea forms in the liver', p: [['ig', '**Urea** is a waste product that contains nitrogen. Urea is formed in the **liver** from excess amino acids. Urea is **toxic**: at a high concentration it harms cells. So the body must excrete urea.', 'card']] },
       { t: 24, h: 'Urea leaves through the kidneys', p: [['ig', 'The urea diffuses out of the liver cells into the blood, and the blood carries the **urea** to the **kidneys**. The kidneys **excrete** urea and excess water and ions, in **urine**.', 'card']] },
       { t: 33, h: 'Egestion is not excretion', p: [['ig', 'Undigested food is removed from the body as **faeces**, through the **anus**: **egestion**. It was never inside a cell, so it is not a waste product of metabolism.', 'card'], ['bey', 'Faeces also carry excretory products, such as **bile pigments**, which the liver excretes in bile: they give faeces their colour.']] }
     ],
@@ -420,7 +420,7 @@
     steps: [
       { t: 0, h: 'Carried in the plasma', p: [['ig', '**Urea** is soluble: it is transported **dissolved in the blood plasma**.', 'card']] },
       { t: 6, h: 'From the liver to the kidneys', p: [['ig', 'From the **liver** the blood flows in the **hepatic vein** to the **vena cava**, the **heart**, the **lungs** and the heart again; the **aorta** and the **renal arteries** bring it to the **kidneys**.', 'card']] },
-      { t: 15, h: 'Less urea in the renal vein', p: [['ig', 'The kidneys remove urea, so **renal vein** blood contains **less urea** than **renal artery** blood.', 'card'], ['bey', 'Each time the blood flows through a kidney, about a tenth of its urea is removed: compare the two equal volumes.']] },
+      { t: 15, h: 'Less urea in the renal vein', p: [['ig', 'The kidneys remove urea, so **renal vein** blood contains **less urea** than **renal artery** blood.', 'card'], ['bey', 'Each time the blood flows through a kidney, about a tenth of its urea is removed: in two equal volumes, 20 urea are drawn for the renal artery and 18 for the renal vein. This small fall is enough, because all of the blood passes through the kidneys about every five minutes. The real concentration of urea in plasma is low: about the same as the concentration of glucose.']] },
       { t: 22, h: 'Made and excreted all the time', p: [['ig', 'The **liver** forms urea all the time, and the **kidneys** excrete urea all the time: the urea **concentration** in the blood stays low.', 'card']] }
     ],
     make: function () {
@@ -474,7 +474,7 @@
             /* the two equal volumes, still, at the top: their urea can be counted (their names are below, on the kidney) */
             /* step 3's two windows: the renal vein's on the left, the renal artery's on the right, so their callouts, from the two vessels
                at the kidney's hilum on the picture's right, never cross */
-            if (a2 > .01) { var w2 = (W - 54) / 2, PV = { x: 18, y: yTop, w: w2, h: Hw }, PA = { x: 36 + w2, y: yTop, w: w2, h: Hw }; c.save(); c.globalAlpha *= a2; A.callout(c, B.to([448, 712]), PV); A.callout(c, B.to([470, 686]), PA); win(c, PV, 18, amb, 'renal vein: 18 urea', true, 9); win(c, PA, 20, amb, 'renal artery: 20 urea', true, 3); c.restore(); }
+            if (a2 > .01) { var w2 = (W - 54) / 2, PV = { x: 18, y: yTop, w: w2, h: Hw }, PA = { x: 36 + w2, y: yTop, w: w2, h: Hw }; c.save(); c.globalAlpha *= a2; A.callout(c, B.to([448, 712]), PV); A.callout(c, B.to([470, 686]), PA); win(c, PV, 18, amb, 'renal vein: 18 urea drawn', true, 9); win(c, PA, 20, amb, 'renal artery: 20 urea drawn', true, 3); c.restore(); }
             if (a3 > .01) { c.save(); c.globalAlpha *= a3;
               /* in = out: a urea enters the blood from the liver each time one leaves in the urine, so the blood always holds the same few */
               var P0 = { x: 18, y: yTop, w: W - 36, h: Hw * 1.1 }, ph = (amb * .5) % 1, mid = { x: P0.x + P0.w * .34, y: P0.y + P0.h * .26, w: P0.w * .32, h: P0.h * .64 };
@@ -680,6 +680,271 @@
     }
   }));
 
+  /* =============================================================== 6a. The parts of a nephron (station `nephron`) */
+  /* Daniel, 6 Dec 2026: "the questions that our department uses makes the students differentiate between the proximal and the distal
+     convoluted tubules, and they need to know what each one does and clearly be able to differentiate what the loop of Henle is ...
+     right now you just have tubule in general ... Explain the distal and the proximal and the loop of Henle, and make sure that the
+     animations clearly show that ... Even if it's not IB ... or even if it's not IGCSE, just don't put it as not being."
+     So this film draws ONE nephron in its true shape, part by part, in the words of his own summary's table (T13 Summary, section 4),
+     and its lines are IGCSE lines: his department tests them. The film beside it, "The nephron at work", keeps the nephron opened
+     out straight and counts one small volume of filtrate.
+       The picture, the same in every step: the cortex above, the medulla below; the glomerulus in its Bowman's capsule; the proximal
+       convoluted tubule, long and coiled (its cells with microvilli); the loop of Henle, a thin descending limb and a thick
+       ascending limb, down into the medulla and back; the distal convoluted tubule, short; the collecting duct, down through the
+       medulla, with the cut end of another nephron's tubule joining it. One capillary runs from the glomerulus beside the whole
+       tubule, passes behind it at the collecting duct, runs down beside the duct and leaves as a vein.
+       Each step lights its own part and moves only what its words name:
+         0  the parts, named in order along the tubule
+         1  glomerulus and capsule: small particles are forced into the capsule; red cells and proteins stay in the blood
+         2  proximal convoluted tubule: ALL the glucose and amino acids cross to the capillary; most water; some ions; urea stays
+         3  loop of Henle: ions leave the ascending limb into the medulla's tissue, no water; then water leaves the descending limb
+         4  distal convoluted tubule: a few more ions and a little more water
+         5  collecting duct: water leaves into the medulla; what is left is urine
+     True at every frame: glucose and amino acids are drawn nowhere beyond the proximal tubule; no water leaves the ascending limb; no
+     red cell and no protein is ever in the tubule. Water, glucose and amino acids cross a wall only towards the capillary beside it;
+     the ions of the ascending limb go into the medulla's tissue, between the two limbs. */
+  L.add('nephparts', Film({
+    title: 'The parts of a nephron',
+    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. A blood capillary runs beside the whole tubule and beside the collecting duct, then leaves as a vein. Step by step: filtration at the glomerulus; in the proximal convoluted tubule all of the glucose and amino acids, most of the water and some of the ions are reabsorbed, and a window shows the microvilli and mitochondria of its cells; in the loop of Henle ions are moved out of the ascending limb into the medulla, then water leaves the descending limb; in the distal convoluted tubule a few more ions and a little more water are reabsorbed; in the collecting duct water leaves by osmosis into the blood, and urine remains.',
+    credit: 'Drawn for this lab, after the nephron of Servier Medical Art (CC BY 4.0) and Dr Mompel’s Topic 13 summary. One nephron of about a million; its parts are drawn far shorter and wider than they are.',
+    keyLeft: true,
+    key: [['rbcD', 'red blood cell', [1]], ['protein', 'protein', [1]], ['gluH', 'glucose', [1, 2]], ['amino', 'amino acid', [1, 2]], ['ureaD', 'urea', [1, 2, 3, 4, 5]], ['ionS', 'ions (only a few drawn)', [1, 2, 3, 4, 5]], ['h2o', 'water molecule', [1, 2, 3, 4, 5]]],
+    M: [0, 8, 16, 26, 36, 43, 52],
+    steps: [
+      { t: 0, h: 'The parts of a nephron', p: [['ig', 'A nephron starts in the **cortex**, with the **glomerulus** inside the **Bowman’s capsule**. The tubule has three parts: the **proximal convoluted tubule**, the **loop of Henle** and the **distal convoluted tubule**. Proximal means near the glomerulus, distal means far from the glomerulus, and convoluted means coiled. The tubule then joins a **collecting duct**. Many nephrons join one collecting duct.', 'card']] },
+      { t: 8, h: 'Glomerulus and Bowman’s capsule: filtration', p: [['ig', 'The blood in the glomerulus is at a **high pressure**. The pressure forces water, glucose, amino acids, urea and ions out of the blood into the **Bowman’s capsule**. Blood cells and proteins are too large: they stay in the blood. This is **filtration**, also named ultrafiltration. The liquid in the capsule is the **filtrate**.', 'card'], ['bey', '★ The filter is the basement membrane round the capillaries of the glomerulus: only small molecules pass through it.'], ['ibhl', 'Ultrafiltration removes solutes from the blood plasma (IB HL D3.3.8).']] },
+      { t: 16, h: 'Proximal convoluted tubule: most of the reabsorption', p: [['ig', '**All of the glucose** and **all of the amino acids** are reabsorbed here, by **active transport**. **Most of the water** is reabsorbed by **osmosis**, and **some of the ions** are reabsorbed. The cells of this tubule have **microvilli**: a large surface area for reabsorption. These cells also have many **mitochondria**, which release the energy for active transport.', 'card'], ['ib', 'Microvilli are one adaptation that gives a cell more surface area for its volume (IB B2.3.7). **Sodium-dependent glucose cotransporters** reabsorb the glucose (IB HL B2.1.16).']] },
+      { t: 26, h: 'Loop of Henle: ions in the medulla', p: [['ig', 'The **loop of Henle** passes down into the **medulla** and back. The filtrate flows down the **descending limb** and up the **ascending limb**. In the ascending limb, ions are moved out of the filtrate by active transport, and the wall is not permeable to water. So the medulla has a **high concentration of ions**. Because of this, water leaves the descending limb by osmosis.', 'card'], ['ibhl', 'Active transport of sodium ions in the ascending limb maintains a high osmotic concentration in the medulla (IB HL D3.3.9).']] },
+      { t: 36, h: 'Distal convoluted tubule: the last adjustments', p: [['ig', '**Some more ions** and **some more water** are reabsorbed here. The body controls how many ions are reabsorbed here, so the concentrations of ions in the blood remain constant. This tubule also helps to keep the pH of the blood constant.', 'card'], ['bey', '★ To keep the pH constant, the cells of this tubule move hydrogen ions from the blood into the filtrate. The hormone aldosterone makes this tubule reabsorb more sodium ions.']] },
+      { t: 43, h: 'Collecting duct: urine', p: [['ig', 'The **collecting duct** passes down through the medulla. The medulla has a high concentration of ions, so **water leaves** the filtrate by **osmosis** and returns to the blood. The volume of water that leaves depends on how much water the body needs. The liquid that remains is **urine**: urea, excess water and excess ions. The urine flows to the pelvis of the kidney.', 'card'], ['bey', '★ The hormone ADH controls the volume of water that is reabsorbed here. More ADH: the wall of the collecting duct is more permeable to water, more water is reabsorbed, and the urine is more concentrated. Less ADH: the urine is dilute.'], ['ibhl', 'The hormone **ADH** makes the cells of the collecting duct put more **aquaporins** into their membranes, so more water is reabsorbed (IB HL D3.3.10).']] }
+    ],
+    make: function () {
+      var NOW = 0, W = 600, H = 470, BY = 236;                                     /* BY: where the cortex ends and the medulla begins */
+      var G = { cx: 92, cy: 112, R: 42 };
+      /* the tubule's middle line, from the capsule to the foot of the collecting duct, in the film's own units (600 x 470). The proximal
+         convoluted tubule is long and coiled (two tall bends); the distal one is short, with one low bend (the science review, 6 Dec 2026:
+         the two had been drawn alike, and a pupil would confuse them) */
+      var TUBE = D.line(D.smooth([[132, 112], [146, 105], [156, 90], [165, 74], [184, 66], [203, 74], [211, 92], [216, 114], [223, 138], [240, 152], [257, 140], [263, 116], [268, 94], [277, 76], [296, 66], [314, 72], [321, 90], [322, 116],
+        [322, 150], [322, 200], [322, 260], [322, 320], [322, 350], [322, 367], [329, 385], [347, 392], [365, 385], [372, 367], [372, 350], [372, 320], [372, 260], [372, 200], [373, 174], [380, 152], [394, 140],
+        [412, 136], [430, 143], [446, 154], [464, 154], [480, 141], [494, 126], [510, 117], [524, 122], [533, 138], [536, 160], [536, 220], [536, 300], [536, 400], [536, 486]], 8), 2);
+      var U = { pct1: TUBE.near([321, 90]), desc0: TUBE.near([322, 150]), bend: TUBE.near([347, 392]), medA: TUBE.near([372, 252]), asc1: TUBE.near([372, 200]), lh1: TUBE.near([373, 174]), dct0: TUBE.near([394, 140]), dct1: TUBE.near([524, 122]), cd0: TUBE.near([536, 170]) };
+      /* half the width of the space inside, and the thickness of the wall, along the tubule: the proximal tubule is the widest, with the
+         thickest wall; the descending limb is thin, its wall of flat cells; the ascending limb is thick */
+      function hw(f) { return f < U.pct1 ? 7 : f < U.bend - .012 ? lerp(7, 3.4, D.sstep(U.pct1, U.desc0, f)) : f < U.asc1 ? lerp(3.4, 5, D.sstep(U.bend - .012, U.bend + .03, f)) : f < U.dct1 ? lerp(5, 5.6, D.sstep(U.asc1, U.dct0, f)) : lerp(5.6, 8.5, D.sstep(U.dct1, U.cd0, f)); }
+      function th(f) { return f < U.pct1 ? 6.5 : f < U.bend - .012 ? lerp(6.5, 1.9, D.sstep(U.pct1, U.desc0, f)) : f < U.asc1 ? lerp(1.9, 6.5, D.sstep(U.bend - .012, U.bend + .03, f)) : f < U.dct1 ? lerp(6.5, 4.4, D.sstep(U.asc1, U.dct0, f)) : lerp(4.4, 5, D.sstep(U.dct1, U.cd0, f)); }
+      function coff(f) { return hw(f) + th(f) + 6.5; }                             /* the capillary's middle line: close beside the wall */
+      var F1 = D.line(TUBE.aside(function (f) { return hw(f); }), 2), F2 = D.line(TUBE.aside(function (f) { return -hw(f); }), 2);
+      var WALLC = { fill: '#E3A552', line: 'rgba(118,66,12,.8)', nucleus: 'rgba(112,58,12,.85)', edge: '#8A5416', inner: '#F4CB8C' };
+      var LUM = '#2E7096';
+      /* the capsule: a thin wall round the glomerulus, open towards the tubule */
+      var CAPS = D.line(D.arcPts(G.cx, G.cy, G.R, 14, 346), 2);
+      /* the blood: the afferent arteriole in, a knot of three loops, the efferent arteriole out, then ONE capillary beside the tubule
+         (to the right of its line: below the two convoluted tubules, outside the loop). At the collecting duct the capillary passes
+         behind the tubule and runs down beside the duct, through the medulla, then turns up as a vein that leaves at the edge of the
+         cortex (the review: no vessel stood beside the duct, so the water had nowhere to go; and the vein, which crossed the duct, read
+         as a side pipe of filtrate) */
+      function K(a) { return a.map(function (q) { return [G.cx + q[0] * .74, G.cy + q[1] * .74]; }); }
+      var AFF = D.line(D.smooth([[-14, 40], [14, 48], [36, 64], [52, 80], [65, 93]], 8), 2);
+      var KNOT = [
+        K([[-36, -26], [-27, -16], [-20, -2], [-6, 10], [6, 30], [-10, 38], [-25, 28], [-27, 12], [-31, 2], [-44, -3]]),
+        K([[-36, -26], [-26, -22], [-14, -35], [6, -39], [22, -25], [16, -8], [-2, -9], [-16, -3], [-30, 0], [-44, -3]]),
+        K([[-36, -26], [-26, -19], [-8, -24], [14, -14], [26, 4], [16, 22], [0, 18], [-14, 8], [-30, 1], [-44, -3]])
+      ].map(function (q) { return D.line(D.smooth(q, 8), 2); });
+      function at(u, off) { var a = TUBE.at(u); return [a[0] + a[2] * (off || 0), a[1] + a[3] * (off || 0)]; }
+      var C0 = .012, C1 = TUBE.near([500, 121]), CAP0 = at(C0, coff(C0));
+      var CAPL = D.line(TUBE.part(C0, C1).aside(function (f) { return coff(lerp(C0, C1, f)); }), 2);
+      /* the efferent arteriole: out at the same side as the blood came in, then under the capsule to the capillary */
+      var EFF = D.line(D.smooth([[59, 110], [45, 122], [44, 144], [60, 163], [88, 169], [114, 161], [130, 145], [CAP0[0], CAP0[1]]], 8), 2);
+      var ce = CAPL.at(1), VRX = 558;
+      var VR = D.line(D.smooth([[ce[0], ce[1]], [511, 152], [520, 166], [536, 174], [550, 178], [557, 192], [VRX, 214], [VRX, 300], [VRX, 398], [560, 420], [567, 432]], 8), 2);
+      var VEIN = D.line(D.smooth([[567, 432], [574, 422], [576, 400], [576, 300], [576, 264], [580, 248], [592, 238], [624, 233]], 8), 2);
+      var VESC = { wall: '#F2B9AC', fill: '#D8473E', wallW: 1.5, shine: .17 }, VEINC = { wall: '#263E7C', fill: '#4F74C8', wallW: 1.5, shine: .2 };
+      /* the end of ANOTHER nephron's tubule, cut short: many nephrons join one collecting duct */
+      var STUB = D.line(D.smooth([[452, 200], [476, 198], [498, 202], [516, 212], [528, 224], [536, 236]], 8), 2), SH = 5.2, ST = 4.4;
+      var S1 = D.line(STUB.aside(SH), 2), S2 = D.line(STUB.aside(-SH), 2);
+      function lumen(c, u0, u1) { var A0 = F1.part(u0, u1).pts, B0 = F2.part(u0, u1).pts; D.trace(c, A0, B0); }
+      /* the window of step 3: three cells of the proximal tubule's wall, magnified */
+      var PW = { x: 152, y: 247, w: 138, h: 90 };
+      /* the ions of the medulla's tissue (step 4 on): more of them lower down; none where a name stands */
+      var NOX = [[0, 236, 110, 270], [0, 372, 236, 470], [150, 284, 300, 318], [398, 274, 532, 308], [380, 304, 518, 338], [350, 394, 518, 426]];
+      var DOTS = (function () {
+        function fr(v) { return v - Math.floor(v); }
+        var out = [], n = 0, gx, gy;
+        for (gy = 252; gy <= 418; gy += 21) for (gx = 12; gx <= 592; gx += 22) {
+          n++; var x = gx + (fr(Math.sin(n * 12.9898) * 43758.5453) - .5) * 17, y = gy + (fr(Math.sin(n * 78.233) * 12543.123) - .5) * 16, deep = (y - BY) / (H - BY);
+          if (fr(Math.sin(n * 39.425) * 9631.77) > .22 + .7 * deep) continue;
+          if (NOX.some(function (b) { return x > b[0] && x < b[2] && y > b[1] && y < b[3]; })) continue;
+          out.push([x, y, Math.min(1, Math.abs(x - 360) / 250)]);
+        }
+        return out;
+      })();
+      /* a stream: n particles, one after another, from u0 to u1 of the tubule; each may leave the tubule sideways at its own place
+         (leave: [first, last] as parts of the way; null: it stays in the tubule) and then rides the capillary on, fading.
+         gate (0 to 1): how far the leaving has begun (the water of the loop waits for the medulla's ions) */
+      function stream(c, amb, n, speed, u0, u1, leave, share, draw, seed, gate) {
+        var g = gate == null ? 1 : gate;
+        for (var i = 0; i < n; i++) {
+          var k = ((amb * speed + i / n + (seed || 0)) % 1), u = lerp(u0, u1, k), lane = ((i * 7 + 3) % 5 - 2) / 2 * Math.max(0, hw(u) - 3), goes = leave && (i % share.of) < share.n;
+          var x0 = goes ? lerp(leave[0], leave[1], ((i * 5 + 2) % 7) / 6) : 2, out = goes ? ease(seg(k, x0, x0 + .16)) * g : 0;
+          var p = at(u, lerp(lane, coff(u), out)), al = Math.min(1, k * 9, (1 - k) * 9) * (goes ? 1 - g * seg(k, x0 + .3, x0 + .44) : 1);
+          if (al > .02) draw(c, p[0], p[1], al, i);
+        }
+      }
+      var o = clocks({
+        W: W, H: H,
+        fit: function (a) { W = a ? Math.max(600, Math.round(H * a)) : 600; this.W = W; },
+        /* room at each side for names: beside the window of step 3, beside the two limbs, and left of the collecting duct */
+        margins: function () { var DX = (W - 600) / 2; return NOW >= 16 && NOW < 26 ? [DX + PW.x - 4, 20] : NOW >= 26 && NOW < 36 ? [DX + 296, W - (DX + 398)] : [DX + 514, 20]; },
+        draw: function (c, t) {
+          var amb = this.amb, DX = (W - 600) / 2; NOW = t;
+          function lit(a, b) { return span(t, a, b, .6); }
+          screen(c, W, H, '#11283C', '#0A1826', function () {
+            c.save(); c.translate(DX, 0);
+            /* the two regions: the cortex above, the medulla below; the medulla's concentration of ions is drawn as a deeper tone lower
+               down, and from step 4 as the ions themselves in its tissue */
+            var gm = c.createLinearGradient(0, BY, 0, H), salt = .35 + .65 * fin(t, 28, 5);
+            gm.addColorStop(0, 'rgba(148,163,184,' + (.05 * salt).toFixed(3) + ')'); gm.addColorStop(1, 'rgba(148,163,184,' + (.3 * salt).toFixed(3) + ')');
+            c.fillStyle = 'rgba(232,150,120,.07)'; c.fillRect(-DX, 0, W, BY); c.fillStyle = gm; c.fillRect(-DX, BY, W, H - BY);
+            c.strokeStyle = 'rgba(226,232,240,.4)'; c.lineWidth = 1; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(-DX, BY); c.lineTo(W - DX, BY); c.stroke(); c.setLineDash([]);
+            var ink = c.createLinearGradient(0, 0, 0, 1); ink.addColorStop(0, '#CBD5E1'); ink.addColorStop(1, '#CBD5E1');
+            /* the two words stay at least 7 pt tall on the screen, a phone's too */
+            var perUnit = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (window.devicePixelRatio || 1), fs = Math.max(12, Math.min(18, 9.6 / (perUnit || 1)));
+            c.fillStyle = ink; c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('cortex', 14 - DX * .5, BY - 8); c.textBaseline = 'top'; c.fillText('medulla', 14 - DX * .5, BY + 8);
+            if (t > 27.4) DOTS.forEach(function (q) { var ad = fin(t, 27.6 + 4.4 * q[2], .9) * .62; if (ad > .02) P.ion(c, q[0], q[1], 1.9, ad); });
+            /* the blood's vessels: the vein first, then the capillary that becomes it */
+            D.vessels(c, [{ ln: VEIN, w: 7 }], VEINC);
+            var gv = c.createLinearGradient(0, 380, 0, 434); gv.addColorStop(0, VESC.fill); gv.addColorStop(1, VEINC.fill);
+            D.vessels(c, [{ ln: AFF, w: function (f) { return lerp(15, 10, f); } }, { ln: EFF, w: 6.4 }, { ln: CAPL, w: 6 }, { ln: VR, w: 6, fill: gv }].concat(KNOT.map(function (ln) { return { ln: ln, w: 6.4, rim: false }; })), VESC);
+            /* the other nephron's tubule: its wall, then its liquid */
+            D.cellWall(c, S1, ST, 12, WALLC); D.cellWall(c, S2, -ST, 12, WALLC);
+            D.trace(c, S1.pts, S2.pts); c.fillStyle = LUM; c.fill();
+            /* the capsule's space and the tubule's, filled with filtrate; lower in the collecting duct it is urine */
+            c.save(); c.beginPath(); c.arc(G.cx, G.cy, G.R, 0, TAU); c.fillStyle = 'rgba(46,112,150,.5)'; c.fill(); c.restore();
+            lumen(c, 0, 1); c.fillStyle = LUM; c.fill();
+            var ur = fin(t, 45, 4); if (ur > .01) { c.save(); lumen(c, U.cd0, 1); c.clip(); var gu = c.createLinearGradient(0, 262, 0, H); gu.addColorStop(0, 'rgba(233,205,85,0)'); gu.addColorStop(.6, 'rgba(233,205,85,' + (.95 * ur).toFixed(3) + ')'); gu.addColorStop(1, 'rgba(233,205,85,' + (.95 * ur).toFixed(3) + ')'); c.fillStyle = gu; c.fillRect(500, 250, 80, 250); c.restore(); }
+            /* the glomerulus's knot again over the capsule's liquid, so the blood stays red inside it */
+            D.vessels(c, KNOT.map(function (ln) { return { ln: ln, w: 6.4, rim: false }; }), VESC);
+            /* the walls: one cell thick, each cell with its nucleus */
+            D.cellWall(c, CAPS, -3.4, 15, WALLC);   /* outwards: the arc runs clockwise, so its right is its inside */
+            D.cellWall(c, F1, function (f) { return th(f); }, 12, WALLC); D.cellWall(c, F2, function (f) { return -th(f); }, 12, WALLC);
+            /* where the other nephron's tubule opens into the duct: its liquid again, over the duct's wall */
+            D.trace(c, S1.part(.62, 1).pts, S2.part(.62, 1).pts); c.fillStyle = LUM; c.fill();
+            var s0 = S1.at(0), s1 = S2.at(0); c.strokeStyle = WALLC.edge; c.lineWidth = 1.3; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke();
+            /* the microvilli of the proximal convoluted tubule's cells: a fringe on the inside of its wall */
+            c.save(); c.strokeStyle = '#F7D9A6'; c.lineWidth = 1.1; c.beginPath();
+            for (var m = .016, dm = 2.7 / TUBE.len; m < U.pct1 - .008; m += dm) { [1, -1].forEach(function (sd) { var a = TUBE.at(m), h = hw(m); c.moveTo(a[0] + a[2] * sd * h, a[1] + a[3] * sd * h); c.lineTo(a[0] + a[2] * sd * (h - 3.8), a[1] + a[3] * sd * (h - 3.8)); }); }
+            c.stroke(); c.restore();
+            /* the part this step is about is lit: a soft light along its stretch of the tubule */
+            /* (layers of a wide, faint line, never the canvas's blur filter: an iPad's browser has none) */
+            function glow(u0, u1, a) { if (a <= .01 || u1 - u0 < .004) return; var pts = TUBE.part(u0, u1).pts; c.save(); c.strokeStyle = '#FFE9A8'; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter';
+              [[40, .045], [32, .06], [25, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.lineWidth = g[0]; D.trace(c, pts); c.stroke(); }); c.restore(); }
+            var sweep = t < 8 ? ease(seg(t, .6, 6.4)) : 0;
+            if (t < 8.6) glow(Math.max(0, sweep - .14), sweep, (1 - fin(t, 7.4, .6)) * seg(t, .6, 1.2));
+            glow(0, U.pct1, lit(16, 26)); glow(U.pct1, U.lh1, lit(26, 36)); glow(U.lh1, U.dct1, lit(36, 43)); glow(U.cd0 - .02, 1, lit(43, 52));
+            if (lit(8, 16) > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#FFE9A8'; [[10, .05], [6, .06], [2, .07]].forEach(function (g) { c.globalAlpha = lit(8, 16) * g[1]; c.beginPath(); c.arc(G.cx, G.cy, G.R + g[0], 0, TAU); c.fill(); }); c.restore(); }
+            /* ---- step 2: filtration. Red cells and proteins go round the knot and stay in it; small particles cross to the capsule */
+            var a1 = lit(8, 16);
+            if (a1 > .01) {
+              for (var r = 0; r < 4; r++) { var ln = KNOT[r % 3], kr = (amb * .16 + r / 4) % 1, q = ln.at(kr); P.rbc(c, q[0], q[1], 5.2, a1 * Math.min(1, kr * 8, (1 - kr) * 8), ln.dir(kr), true); }
+              for (var pr = 0; pr < 2; pr++) { var lp = KNOT[(pr + 1) % 3], kp = (amb * .12 + pr / 2 + .2) % 1, qp = lp.at(kp); P.protein(c, qp[0], qp[1], 3.4, a1 * Math.min(1, kp * 8, (1 - kp) * 8), 5, pr + 3, kp * 4); }
+              var KIND = [P.glucose, P.urea, P.ion, P.amino, P.water, P.urea, P.ion, P.glucose, P.water, P.ion, P.amino, P.urea], SIZE = [4.6, 3.6, 2.4, 3.6, 3, 3.6, 2.4, 4.6, 3, 2.4, 3.6, 3.6];
+              for (var s1i = 0; s1i < 12; s1i++) {
+                var kf = (amb * .11 + s1i / 12) % 1, ang = (s1i * 137.5) * Math.PI / 180, ro = lerp(10, G.R - 9, ease(seg(kf, 0, .5))), mv = ease(seg(kf, .55, 1));
+                var px = lerp(G.cx + Math.cos(ang) * ro, 136, mv), py = lerp(G.cy + Math.sin(ang) * ro, 112, mv);
+                KIND[s1i](c, px, py, SIZE[s1i], a1 * Math.min(1, kf * 7, (1 - kf) * 7), KIND[s1i] === P.amino ? -1.2 : (KIND[s1i] === P.glucose ? .3 : undefined));
+              }
+            }
+            /* ---- step 3: the proximal convoluted tubule. All of the glucose and amino acids leave; most water; some ions; urea stays */
+            var a2 = lit(16, 26);
+            if (a2 > .01) {
+              stream(c, amb, 4, .07, .01, U.pct1, [.12, .5], { of: 1, n: 1 }, function (cc, x, y, al) { P.glucose(cc, x, y, 4.6, al * a2, .3); }, 0);
+              stream(c, amb, 3, .07, .01, U.pct1, [.2, .55], { of: 1, n: 1 }, function (cc, x, y, al) { P.amino(cc, x, y, 3.6, al * a2, -1.2); }, .13);
+              stream(c, amb, 6, .07, .01, U.pct1, [.25, .62], { of: 3, n: 2 }, function (cc, x, y, al, i) { P.water(cc, x, y, 3, al * a2, i); }, .31);
+              stream(c, amb, 6, .07, .01, U.pct1, [.3, .6], { of: 3, n: 1 }, function (cc, x, y, al) { P.ion(cc, x, y, 2.4, al * a2); }, .47);
+              stream(c, amb, 4, .07, .01, U.pct1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a2); }, .61);
+              /* the window: three cells of this tubule's wall, magnified. Above them the filtrate, their microvilli in it; in each cell
+                 its nucleus and its mitochondria; below them the blood capillary. Glucose and amino acids cross from the filtrate,
+                 through a cell, into the blood */
+              c.save(); c.globalAlpha *= a2;
+              A.callout(c, at(TUBE.near([240, 152]), coff(TUBE.near([240, 152])) - 4), PW);
+              A.panel(c, PW, function () {
+                var x = PW.x, y = PW.y, w = PW.w, cw = w / 3, yT = y + 24, yB = y + 66, yC = y + 71, k;
+                c.fillStyle = LUM; c.fillRect(x, y, w, 26);
+                c.fillStyle = WALLC.fill; c.fillRect(x, yT, w, yB - yT); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, yT, w, 9);
+                for (var mx = x + 1.2; mx < x + w - 2; mx += 4.6) { D.rr(c, mx, yT - 11, 2.9, 13, 1.4); c.fillStyle = '#EDBB73'; c.fill(); c.strokeStyle = WALLC.edge; c.lineWidth = .7; c.stroke(); }
+                c.strokeStyle = WALLC.line; c.lineWidth = 1.1; c.beginPath(); for (k = 1; k < 3; k++) { c.moveTo(x + cw * k, yT); c.lineTo(x + cw * k, yB); } c.stroke();
+                c.strokeStyle = WALLC.edge; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, yB); c.lineTo(x + w, yB); c.stroke();
+                for (k = 0; k < 3; k++) {
+                  var cx = x + cw * (k + .5);
+                  c.beginPath(); c.ellipse(cx + 2, yT + 17, 8, 6.4, 0, 0, TAU); c.fillStyle = WALLC.nucleus; c.fill();
+                  D.mito(c, cx - 12, yB - 9, 14, 6, .25); D.mito(c, cx + 11, yB - 8, 13, 6, -.35); D.mito(c, cx - 14, yT + 12, 12, 5.6, 1.25);
+                }
+                c.fillStyle = VESC.fill; c.fillRect(x, yC, w, PW.h - (yC - y)); c.fillStyle = 'rgba(24,4,14,.16)'; c.fillRect(x, yC, w, 3); c.strokeStyle = VESC.wall; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, yC); c.lineTo(x + w, yC); c.stroke();
+                for (k = 0; k < 5; k++) {
+                  var kk = (amb * .085 + k / 5) % 1, gx = x + 15 + k * 25 + Math.max(0, kk - .74) * 70, gy = lerp(y + 9, y + 81, ease(seg(kk, .08, .74))), ga = Math.min(1, kk * 9, (1 - kk) * 7);
+                  if (k % 2) P.amino(c, gx, gy, 3.4, ga, -1.2); else P.glucose(c, gx, gy, 4.3, ga, .3);
+                }
+              });
+              c.restore();
+            }
+            /* ---- step 4: the loop of Henle. First the cause: ions are moved out of the thick ascending limb into the medulla's tissue,
+               and no water follows them. Then the result: water leaves the thin descending limb (two molecules in three; the rest goes
+               on up the ascending limb, where none leaves) */
+            var a3 = lit(26, 36);
+            if (a3 > .01) {
+              stream(c, amb, 6, .055, U.pct1, U.lh1, [.14, .4], { of: 3, n: 2 }, function (cc, x, y, al, i) { P.water(cc, x, y, 3, al * a3, i); }, 0, fin(t, 30.4, 1.6));
+              for (var j = 0; j < 6; j++) {
+                var kj = (amb * .06 + j / 6) % 1, uj = lerp(U.bend + .035, U.medA - .012, ((j * 5) % 6) / 5), go = ease(seg(kj, 0, .42)), cross = ease(seg(kj, .42, .64));
+                var pj = at(lerp(U.bend - .012, uj, go), lerp(((j * 7 + 3) % 5 - 2) * .8, -(hw(uj) + th(uj) + 5 + (j % 3) * 4.5), cross));
+                P.ion(c, pj[0], pj[1], 2.4, a3 * Math.min(1, kj * 10) * (1 - seg(kj, .86, 1)));
+              }
+              stream(c, amb, 4, .05, U.pct1, U.lh1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a3); }, .23);
+              stream(c, amb, 2, .05, U.pct1, U.lh1, null, null, function (cc, x, y, al) { P.ion(cc, x, y, 2.4, al * a3); }, .37);
+            }
+            /* ---- step 5: the distal convoluted tubule. A few more ions and a little more water */
+            var a4 = lit(36, 43);
+            if (a4 > .01) {
+              stream(c, amb, 4, .07, U.lh1, U.dct1, [.2, .6], { of: 2, n: 1 }, function (cc, x, y, al) { P.ion(cc, x, y, 2.4, al * a4); }, 0);
+              stream(c, amb, 4, .07, U.lh1, U.dct1, [.25, .6], { of: 2, n: 1 }, function (cc, x, y, al, i) { P.water(cc, x, y, 3, al * a4, i); }, .2);
+              stream(c, amb, 4, .07, U.lh1, U.dct1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a4); }, .4);
+            }
+            /* ---- step 6: the collecting duct. Water leaves by osmosis, across the medulla's tissue into the capillary beside the duct
+               (two molecules in three: the volume varies with the body's need); urea, the other water and the ions are the urine */
+            var a5 = lit(43, 52);
+            if (a5 > .01) {
+              for (var w5 = 0; w5 < 6; w5++) {
+                var kw = (amb * .08 + w5 / 6) % 1, uw = lerp(U.cd0 + .01, .97, kw), g5 = w5 % 3 < 2, x5 = .2 + ((w5 * 5 + 1) % 6) / 6 * .3, ow = g5 ? ease(seg(kw, x5, x5 + .16)) : 0;
+                var pw = at(uw, lerp((w5 % 3 - 1) * 2.4, -(VRX - 536), ow)); P.water(c, pw[0], pw[1], 3, a5 * Math.min(1, kw * 9, (1 - kw) * 9) * (g5 ? 1 - seg(kw, x5 + .34, x5 + .5) : 1), w5);
+              }
+              stream(c, amb, 5, .06, U.cd0, 1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a5); }, .15);
+              /* an ion has a dark ring here, so it is seen on the yellow of the urine */
+              stream(c, amb, 4, .06, U.cd0, 1, null, null, function (cc, x, y, al) { P.ion(cc, x, y, 2.4, al * a5); cc.save(); cc.globalAlpha *= al * a5; cc.beginPath(); cc.arc(x, y, 3, 0, TAU); cc.strokeStyle = 'rgba(15,30,45,.85)'; cc.lineWidth = .9; cc.stroke(); cc.restore(); }, .4);
+            }
+            c.restore();
+          });
+        },
+        labels: function (t) {
+          var DX = (W - 600) / 2, out = []; NOW = t;
+          function nm2(id, text, q, side) { out.push({ id: id, text: text, x: q[0] + DX, y: q[1], side: side }); }
+          var pGl = [71, 96], pBc = [124, 85], pPct = at(TUBE.near([296, 66]), 0), pDct = at(TUBE.near([455, 154]), 0), pLoop = at(U.bend, 0), pCd = [536, 320];
+          if (t < 8) {
+            /* named one after another, in the order the filtrate meets them */
+            if (t >= .8) nm2('gl', 'glomerulus', pGl, 'T'); if (t >= 1.4) nm2('bc', 'Bowman’s capsule', pBc, 'T');
+            if (t >= 2.4) nm2('pct', 'proximal convoluted tubule', pPct, 'T'); if (t >= 3.8) nm2('lh', 'loop of Henle', pLoop, 'B');
+            if (t >= 5) nm2('dct', 'distal convoluted tubule', pDct, 'T'); if (t >= 6) nm2('cd', 'collecting duct', pCd, 'L');
+          } else if (t < 16) { nm2('gl', 'glomerulus', pGl, 'T'); nm2('bc', 'Bowman’s capsule', pBc, 'T'); }
+          else if (t < 26) { nm2('pct', 'proximal convoluted tubule', pPct, 'T'); nm2('mv', 'microvilli', [PW.x + 12, PW.y + 19], 'L'); nm2('mt', 'mitochondria', [PW.x + PW.w / 6 - 12, PW.y + 57], 'L'); nm2('cap', 'blood capillary', [PW.x + 12, PW.y + 82], 'L'); }
+          else if (t < 36) { nm2('dl', 'descending limb', [322, 300], 'L'); nm2('al', 'ascending limb', [372, 290], 'R'); if (t >= 29) nm2('hi', 'high concentration of ions', [444, 384], 'B'); }
+          else if (t < 43) { nm2('dct', 'distal convoluted tubule', pDct, 'T'); }
+          else { nm2('cd', 'collecting duct', pCd, 'L'); nm2('ur', 'urine, to the pelvis', [536, 410], 'L'); nm2('cap', 'blood capillary', [VRX, 222], 'T'); }
+          return out;
+        },
+        keyNow: function (t) { return t < 8 ? [] : t < 16 ? ['rbcD', 'protein', 'gluH', 'amino', 'ureaD', 'ionS', 'h2o'] : t < 26 ? ['gluH', 'amino', 'ureaD', 'ionS', 'h2o'] : ['ureaD', 'ionS', 'h2o']; }
+      });
+      return o;
+    }
+  }));
+
   /* =============================================================== 6. The nephron at work (station `nephron`) */
   /* The nephron opened out: the glomerulus in its capsule on the left, the tubule along the top, the collecting duct down the right,
      the capillaries along the bottom (the same parts as Servier's drawing beside the station). We follow ONE parcel of filtrate:
@@ -701,7 +966,7 @@
       { t: 0, h: 'A nephron and its blood', p: [['ig', 'Blood from a branch of the **renal artery** flows into a knot of capillaries, the **glomerulus**, inside the **Bowman’s capsule**. Then the blood flows through a capillary along the **tubule**, and then to the **renal vein**.']] },
       { t: 5, h: 'High pressure', p: [['ig', 'The blood in the glomerulus is at a **high pressure**. The pressure forces water and small molecules through the walls of the capillaries into the capsule. Blood cells and proteins are too large: they remain in the blood.', 'card'], ['ibhl', '**Ultrafiltration** (IB HL D3.3.8): the capillary wall keeps blood cells in the blood; the **basement membrane** and the **podocytes** of the capsule stop proteins.']] },
       { t: 11, h: 'The filtrate', p: [['ig', 'The liquid in the capsule is the **filtrate**: water, glucose, urea and ions, with no blood cells and no protein.', 'card']] },
-      { t: 16, h: 'All of the glucose', p: [['ig', 'Near the start of the tubule, **all of the glucose** is **reabsorbed** into the blood.', 'card'], ['ibhl', 'In the **proximal convoluted tubule**, **sodium-dependent glucose cotransporters** move glucose into the tubule cells (IB HL B2.1.16).'], ['bey', 'It is reabsorbed by **active transport** (Topic 3).']] },
+      { t: 16, h: 'All of the glucose', p: [['ig', 'In the **proximal convoluted tubule**, **all of the glucose** is **reabsorbed** into the blood.', 'card'], ['ibhl', 'In the **proximal convoluted tubule**, **sodium-dependent glucose cotransporters** move glucose into the tubule cells (IB HL B2.1.16).'], ['bey', 'It is reabsorbed by **active transport** (Topic 3).']] },
       { t: 22, h: 'Most of the water, some of the ions', p: [['ig', '**Most of the water** is reabsorbed, and **some of the ions** are reabsorbed too.', 'card'], ['bey', 'Water is reabsorbed by **osmosis** (Topic 3). In a real nephron about 99 % of the water is reabsorbed: only a hundredth of this volume of filtrate would remain.']] },
       { t: 29, h: 'Urea becomes more concentrated', p: [['ig', '**Most of the urea is not reabsorbed**, so, as the water is reabsorbed, the **concentration of urea** rises.', 'card'], ['bey', 'About two fifths of the urea filtered **diffuses** back into the blood: here, 4 of the 10.']] },
       { t: 35, h: 'Urine', p: [['ig', 'What remains flows through the **collecting duct**, a tube that many nephrons join, where water can still be reabsorbed. It becomes **urine**: urea, excess water and excess ions.']] }
@@ -1223,7 +1488,7 @@
     steps: [
       { t: 0, h: 'Blood and dialysis fluid', p: [['old', 'A **dialysis machine** removes urea from the blood of a patient whose kidneys have stopped working. In the machine, the blood flows along one side of a **partially permeable membrane**. **Dialysis fluid** flows in the opposite direction along the other side of the membrane.']] },
       { t: 6, h: 'Urea diffuses out', p: [['old', 'The fluid contains **no urea**, so **urea diffuses** from the blood into the fluid, down its **concentration gradient**.']] },
-      { t: 13, h: 'Glucose and ions stay balanced', p: [['old', 'The fluid contains **glucose** and **ions** at the concentrations of healthy blood plasma. Glucose diffuses in both directions equally, so the blood **loses no glucose**. Only the **excess ions** diffuse out.']] },
+      { t: 13, h: 'Glucose and ions stay balanced', p: [['old', 'The fluid contains **glucose** and **ions** at the concentrations of healthy blood plasma. Glucose diffuses in both directions equally, so the blood **loses no glucose**. Only the **excess ions** diffuse out.'], ['bey', '★ In a real machine, not every ion is at the concentration of plasma. The fluid contains less potassium and no phosphate, so more of these ions leave the blood. The fluid contains more hydrogencarbonate, which diffuses into the blood.']] },
       { t: 20, h: 'Cells and proteins stay', p: [['old', '**Blood cells** and **proteins** are too large for the pores of the membrane: they remain in the blood.']] }
     ],
     make: function () {

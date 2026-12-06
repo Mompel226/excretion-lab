@@ -6,7 +6,11 @@
    colours are in js/mem-draw.js.
    ============================================================ */
 :root{
-  --accent:#0B6A8C; --accent-2:#0C7BA3; --accent-tint:#E1F1F8;
+  /* the lab's own colour: the red-brown of the kidneys in its pictures (6 Dec 2026). It had the blue of the Respiration and Gas Exchange
+     Labs, and Daniel, coming in from the Human Body Hub: "very similar to the respiration lab ... choose a different color so it's very
+     obvious that it's different. Maybe purple". Not purple: violet means extension in every lab (his rule of 10 Nov 2026), and the urea's
+     pink is the ink of the substances' words. */
+  --accent:#93381F; --accent-2:#AC4A2E; --accent-tint:#F9EAE4;
   --c12:rgba(255,255,255,.12);
   /* the inks of the Learn tab (js/terms.js): structures, processes, substances, as in his topic summaries */
   --k-struct:#1B7A43; --k-proc:#B5530F; --k-subst:#B4285F;
@@ -19,14 +23,14 @@
 }
 @media (prefers-color-scheme: dark){
 :root:not([data-theme="light"]){
-  --accent:#6FD0F5; --accent-2:#4FC3F7; --accent-tint:#10303F;
+  --accent:#F2A68C; --accent-2:#EE957A; --accent-tint:#3B1F17;
   --k-struct:#6EDB9A; --k-proc:#F5A35C; --k-subst:#F48FB4;
   --k-proc-band:#F5A35C;
   --pt1-ink:#8DB9FF; --pt1-tint:#14233A; --pt1-edge:#2C4C7A; --pt2-ink:#7FD8C9; --pt2-tint:#12302C; --pt2-edge:#2D6A61;
 }
 }
 :root[data-theme="dark"]{
-  --accent:#6FD0F5; --accent-2:#4FC3F7; --accent-tint:#10303F;
+  --accent:#F2A68C; --accent-2:#EE957A; --accent-tint:#3B1F17;
   --k-struct:#6EDB9A; --k-proc:#F5A35C; --k-subst:#F48FB4;
   --k-proc-band:#F5A35C;
   --pt1-ink:#8DB9FF; --pt1-tint:#14233A; --pt1-edge:#2C4C7A; --pt2-ink:#7FD8C9; --pt2-tint:#12302C; --pt2-edge:#2D6A61;
