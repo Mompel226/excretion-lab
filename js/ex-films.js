@@ -198,7 +198,7 @@
   function REST(j) { return 18.9 + j * .12; }   /* when the rest of excess amino acid j is respired (its spark), in step 3 */
   L.add('liverfilm', Film({
     title: 'Amino acids in the liver',
-    aria: 'Thirteen amino acids reach the liver in the hepatic portal vein. In a liver cell, five are joined into a protein, which enters the blood. The other eight are excess: each loses its amino group (deamination), and the liver cell converts the amino groups to urea: four urea form and enter the blood.',
+    aria: 'Thirteen amino acids reach the liver in the hepatic portal vein. In a liver cell, five are joined into a protein, which enters the blood. The other eight are excess: each loses its amino group (deamination), and the liver cell converts the amino groups to urea: four urea form and enter the blood. With IB and beyond the syllabus shown, a second window shows one amino acid as its atoms: its amine group leaves as ammonia, and two ammonia molecules and one carbon dioxide molecule make one urea molecule and one water molecule.',
     credit: BODY + ' The liver cell is drawn for this lab.',
     pills: [['a', 'Amino acids:'], ['u', 'Urea:']],
     key: [['amino', 'amino acid (pink: the amino group)', [0, 1, 2]], ['protein', 'protein', [1, 2, 3, 4]], ['deam', 'the rest of an amino acid', [2]], ['ammonia', 'amino group, removed (ammonia)', [2, 3]], ['co2d', 'carbon dioxide', [3]], ['ureaD', 'urea', [3, 4]], ['h2o', 'water', [3, 4]]],
@@ -206,8 +206,8 @@
     steps: [
       { t: 0, h: 'Amino acids reach the liver', p: [['ig', 'The **amino acids** from digested protein are **absorbed** in the **small intestine**, and the **hepatic portal vein** carries them to the **liver**.', 'card']] },
       { t: 7, h: 'Assimilation', p: [['ig', 'In a liver cell, some amino acids are joined to make a **protein**, such as **fibrinogen**, which enters the **blood plasma**: this is **assimilation**.']] },
-      { t: 14, h: 'Deamination', p: [['ig', 'The other amino acids are **excess**. From each one the **nitrogen-containing part**, the **amino group**, is removed: **deamination**.'], ['bey', 'The amino group leaves as **ammonia**, which is toxic. The rest of each amino acid is **respired**, releasing energy and carbon dioxide, or converted to **glucose** or **fat**.']] },
-      { t: 21, h: 'The amino groups become urea', p: [['ig', 'The liver cell converts the **nitrogen-containing parts** to **urea**.'], ['bey', 'Overall, two **ammonia** and one **carbon dioxide** make one urea and one water, in a cycle of reactions, the **urea cycle**, each step with its own enzyme.']] },
+      { t: 14, h: 'Deamination', p: [['ig', 'The other amino acids are **excess**. From each one the **nitrogen-containing part**, the **amino group**, is removed: **deamination**.'], ['ib', 'The picture shows one amino acid as its atoms: an **alpha carbon** atom with an **amine group** (–NH₂), a **carboxyl group** (–COOH), an **R-group** and a **hydrogen** atom attached (IB B1.2.1). IB names this group the amine group; the 0610 mark schemes name it the amino group. It is the same group.'], ['bey', 'Deamination in outline: two hydrogen atoms are removed (a coenzyme, NAD, accepts them), then a **water** molecule reacts. The oxygen atom of the water stays on the rest of the molecule, a **keto acid**. The two hydrogen atoms of the water leave with the nitrogen as **ammonia**, NH₃, which is toxic. The cell **respires** the keto acid, releasing energy and carbon dioxide, or converts it to **glucose** or **fat**.']] },
+      { t: 21, h: 'The amino groups become urea', p: [['ig', 'The liver cell converts the **nitrogen-containing parts** to **urea**.'], ['bey', 'Overall, two **ammonia** molecules and one **carbon dioxide** molecule make one **urea** molecule, CO(NH₂)₂, and one **water** molecule. This happens in a cycle of reactions, the **urea cycle**, and each reaction has its own enzyme.']] },
       { t: 27, h: 'Urea enters the blood', p: [['ig', '**Urea** diffuses out of the liver cell into the **blood plasma**. The plasma carries the urea to the **kidneys**.']] }
     ],
     make: function () {
@@ -224,6 +224,94 @@
       function meetAt(u) { return [.18 + u * .18, .7]; }
       /* where the protein is at time t (its name follows it): it folds in the cell, then leaves into the plasma, lying flat, and sways there */
       function protAt(t, amb) { var lk = ease(seg(t, 11.4, 13.4)), c0 = [PN.x + PN.w * .33, PN.y + PN.h * .352], c1 = [PN.x + PN.w * (.34 + (t > 13.4 ? .1 * Math.sin((amb - 13.4) * .35) : 0)), PN.y + PN.h * .09]; return [lerp(c0[0], c1[0], lk), lerp(c0[1], c1[1], lk)]; }
+      /* THE MOLECULES (Daniel, 5 Dec 2026, night: "show actually the molecule ... the amino group, the radical ... the carboxyl ... and
+         then you show actually carbon dioxide appearing, binding to the amino group, and then forming urea and water ... showing 2
+         dots, 1 dot green, and then the pink dot ... doesn't really help understand that is part of the molecule. It feels like
+         something attached"). In steps 3 and 4, while the IB-and-beyond switch is on (js/extras.js: html.no-extras when it is off), a
+         second window stands over the lower part of the body picture, joined by a line to one of the excess amino acids in the cell:
+           step 3  that amino acid as its atoms, drawn as the IB guide asks (B1.2.1): the alpha carbon with the amine group (pink:
+                   the bead's pink knob), the carboxyl group, the R-group (green: the bead) and a hydrogen atom. Then deamination in
+                   outline, as glutamate dehydrogenase does it: two hydrogen atoms leave (the alpha carbon's and one of the amine
+                   group's), a water molecule arrives, its oxygen stays on the alpha carbon (a keto acid) and its two hydrogens leave
+                   with the nitrogen as ammonia, NH3
+           step 4  that ammonia, a second one and one carbon dioxide: each nitrogen bonds to the carbon, and one oxygen leaves with a
+                   hydrogen from each ammonia as water. What is left is urea, CO(NH2)2
+         Every atom drawn is kept from the start of a stage to its end: none appears and none is lost. The cell's own counts (8 amino
+         groups, 4 urea) stay in the liver-cell window; nothing here is drawn with a particle of js/ex-parts.js, so no count changes.
+         The times fit the film's: stage A is whole by 20 s and stage B by 24.6 s, so each step's still shows its end. */
+      var EXT = '#B388FF', NPINK = '#F472B6', NEDGE = '#8A1E58';
+      var ATOM = { C: ['#3A4757', '#0F1720', '#F1F5F9'], N: [NPINK, NEDGE, '#3A0A24'], O: ['#FF7468', '#8A1F1A', '#3A0A08'], H: ['#FFFFFF', '#64748B', '#1E293B'], R: ['#6FD08C', '#185C2C', '#0B2A14'] };
+      function extrasOn() { return !document.documentElement.classList.contains('no-extras'); }
+      function PMof() { var w = Math.min(PN.x - 20, 250); return { x: 10, y: H - 10 - w * 1.16, w: w, h: w * 1.16 }; }
+      function mix(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
+      function molecules(c, t) {
+        var al = span(t, 14.3, 27, .5); if (al <= .01 || !extrasOn()) return;
+        var PM = PMof(), u = PM.w / 200, X = PM.x, Y = PM.y;
+        function P2(q) { return [X + q[0] * u, Y + q[1] * u]; }
+        function atom(el, q, a) { a = clamp(a); if (a <= .01) return; var p = P2(q), r = (el === 'H' ? 7.2 : 9.6) * u, k = ATOM[el]; c.save(); c.globalAlpha *= a;
+          c.beginPath(); if (el === 'R') D.rr(c, p[0] - r, p[1] - r, 2 * r, 2 * r, 3 * u); else c.arc(p[0], p[1], r, 0, TAU);
+          c.fillStyle = k[0]; c.fill(); c.strokeStyle = k[1]; c.lineWidth = 1.1; c.stroke();
+          c.fillStyle = k[2]; c.font = '700 ' + Math.max(9.5, r * 1.18).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(el, p[0], p[1] + .5); c.restore(); }
+        function bond(q0, q1, order, a) { a = clamp(a); if (a <= .01) return; var p = P2(q0), q = P2(q1), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, o2 = lerp(0, 2.3 * u, clamp(order - 1));
+          c.save(); c.globalAlpha *= a; c.strokeStyle = '#DCE6F0'; c.lineWidth = 1.7 * u; c.lineCap = 'round';
+          [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(p[0] + nx * o2 * sg, p[1] + ny * o2 * sg); c.lineTo(q[0] + nx * o2 * sg, q[1] + ny * o2 * sg); c.stroke(); }); c.restore(); }
+        function word(txt, q, col, a, bold) { a = clamp(a); if (a <= .01) return; var p = P2(q); c.save(); c.globalAlpha *= a; c.fillStyle = col; c.font = (bold ? '700 ' : '600 ') + Math.max(9.5, 10.4 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, p[0], p[1]); c.restore(); }
+        function tint(x0, y0, x1, y1, rgb, a) { a = clamp(a); if (a <= .01) return; var p = P2([x0, y0]), q = P2([x1, y1]); c.save(); c.globalAlpha *= a; D.rr(c, p[0], p[1], q[0] - p[0], q[1] - p[1], 9 * u); c.fillStyle = 'rgba(' + rgb + ',.2)'; c.fill(); c.strokeStyle = 'rgba(' + rgb + ',.75)'; c.lineWidth = 1; c.stroke(); c.restore(); }
+        c.save(); c.globalAlpha *= al;
+        /* joined to the first of the eight excess amino acids, where it stands in the cell at that moment */
+        var dkL = ease(seg(t, 16.3, 18.3)), sl = slot(N_ASSIM), dh = deamAt(0), bead = [PN.x + lerp(sl[0], dh[0], dkL) * PN.w, PN.y + lerp(sl[1], dh[1], dkL) * PN.h];
+        c.save(); c.strokeStyle = EXT; c.globalAlpha *= .9 * (1 - fin(t, 18.4, .5));   /* until that amino acid's rest is respired (REST) */ c.lineWidth = 1.3; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(bead[0], bead[1]); c.lineTo(PM.x + PM.w, PM.y + PM.h * .3); c.stroke(); c.restore();
+        c.save(); D.rr(c, PM.x, PM.y, PM.w, PM.h, 12); c.fillStyle = '#0C1A28'; c.fill(); c.clip();
+        var sA = 1 - fin(t, 21, .6), sB = fin(t, 21.2, .6);
+        /* ---------- stage A: one amino acid, then its deamination */
+        var a1 = ease(seg(t, 15, 16.6)), a2 = ease(seg(t, 17, 18.6)), a3 = ease(seg(t, 18.6, 20)), wa = seg(t, 16.6, 17);   /* wa: the water molecule comes into the window */
+        /* the R-group above the alpha carbon and its hydrogen below, so the water molecule comes in from below and crosses nothing */
+        var N0 = [54, 96], Ca = [86, 96], Cc = [118, 96], Od = [118, 66], Oh = [150, 96], Hh = [178, 96], Rg = [86, 62];
+        var NH3 = [[50, 191], [28, 191], [72, 191], [50, 169]];                      /* where the ammonia rests: N, then its three H */
+        /* the bonds change first, in place (to a3 = 0.3); then the ammonia moves away whole, so no bond is ever drawn stretched */
+        var a3m = ease(seg(a3, .3, 1)), a3b = seg(a3, 0, .3);
+        var Npos = mix(N0, NH3[0], a3m), HNa = mix([24, 96], NH3[1], a3m);
+        var Ha = mix([86, 128], [144, 188], a1), HNb = mix([54, 66], [174, 188], a1);  /* apart: they are two atoms, never a molecule of hydrogen */  /* the two hydrogen atoms that are removed */
+        var Ow = mix([86, 252], [86, 128], a2), Hw1 = mix(mix(mix([102, 264], [102, 140], a2), [70, 118], a3b), NH3[2], a3m), Hw2 = mix(mix(mix([70, 264], [70, 140], a2), [42, 70], a3b), NH3[3], a3m);
+        if (sA > .01) { c.save(); c.globalAlpha *= sA;
+          tint(10, 52, 68, 110, '244,114,182', 1 - a3); tint(104, 52, 192, 110, '148,163,184', 1);
+          word('amine group', [39, 122], '#FBB6D6', 1 - a1 * 2); word('carboxyl group', [148, 122], '#CBD5E1', 1); word('R-group', [86, 40], '#A7E3B8', 1);
+          word('keto acid', [142, 142], '#A7E3B8', a3 * 2 - 1);
+          bond(Npos, Ca, 1 + a1 * (1 - seg(a3, .05, .2)), 1 - seg(a3, .15, .3)); bond(Ca, Cc, 1, 1); bond(Cc, Od, 2, 1); bond(Cc, Oh, 1, 1); bond(Oh, Hh, 1, 1); bond(Ca, Rg, 1, 1);
+          bond(Ca, Ha, 1, 1 - a1 * 3); bond(Npos, HNb, 1, 1 - a1 * 3); bond(Npos, HNa, 1, 1);
+          bond(Ow, Hw1, 1, wa * (1 - seg(a3, 0, .15))); bond(Ow, Hw2, 1, wa * (1 - seg(a3, 0, .15))); bond(Ca, Ow, 1 + seg(a3, .15, .3), seg(a3, 0, .15));
+          bond(Npos, Hw1, 1, seg(a3, .15, .3)); bond(Npos, Hw2, 1, seg(a3, .15, .3));
+          atom('C', Cc, 1); atom('O', Od, 1); atom('O', Oh, 1); atom('H', Hh, 1); atom('R', Rg, 1); atom('C', Ca, 1);
+          /* the alpha carbon's mark */
+          c.save(); c.fillStyle = '#CBD5E1'; c.font = '600 ' + Math.max(9.5, 10 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; var pa = P2([97, 109]); c.fillText('α', pa[0], pa[1]); c.restore();
+          if (a1 < .99) { c.save(); c.globalAlpha *= 1 - a1; c.strokeStyle = 'rgba(203,213,225,.8)'; c.lineWidth = 1; var l0 = P2([92, 106]), l1 = P2([110, 138]); c.beginPath(); c.moveTo(l0[0], l0[1]); c.lineTo(l1[0], l1[1]); c.stroke(); c.restore(); word('alpha carbon', [128, 146], '#CBD5E1', 1 - a1); }
+          atom('H', Ha, 1); atom('H', HNb, 1); word('2 H, to a coenzyme', [146, 212], '#E2E8F0', a1);
+          atom('O', Ow, wa); word('water', [Ow[0] + 46, Ow[1] + 4], '#E2E8F0', wa * (1 - seg(a3, 0, .3)));
+          c.restore(); }
+        /* the ammonia goes on into stage B: its nitrogen is the amine group's own */
+        var b1 = ease(seg(t, 21.2, 22.6)), b2 = ease(seg(t, 22.9, 24.6));
+        var N1 = mix(mix(Npos, [48, 104], b1), [70, 116], b2), N2 = mix(mix([236, 104], [152, 104], b1), [130, 116], b2);
+        var H1 = [mix(mix(HNa, [26, 104], b1), [48, 110], b2), mix(mix(Hw2, [44, 82], b1), [66, 140], b2), mix(mix(Hw1, [44, 126], b1), [80, 202], b2)];
+        var H2 = [mix(mix([258, 104], [174, 104], b1), [152, 110], b2), mix(mix([240, 82], [156, 82], b1), [134, 140], b2), mix(mix([240, 126], [156, 126], b1), [120, 202], b2)];
+        var Cb = mix(mix([100, 262], [100, 104], b1), [100, 100], b2), Ot = mix(mix([100, 232], [100, 74], b1), [100, 70], b2), Ob = mix(mix([100, 292], [100, 134], b1), [100, 186], b2);
+        tint(12, 155, 88, 207, '244,114,182', a3 * (1 - b1 * 2));
+        word('ammonia', [NH3[0][0], 219], '#FBB6D6', a3 * (1 - fin(t, 21, .4)));
+        bond(N1, H1[0], 1, a3); bond(N1, H1[1], 1, a3); bond(N1, H1[2], 1, a3 * (1 - b2 * 2));
+        if (sB > .01) {
+          bond(N2, H2[0], 1, sB); bond(N2, H2[1], 1, sB); bond(N2, H2[2], 1, sB * (1 - b2 * 2));
+          bond(Cb, Ot, 2, sB); bond(Cb, Ob, 2 - b2, sB * (1 - b2 * 2)); bond(N1, Cb, 1, b2 * 2 - 1); bond(N2, Cb, 1, b2 * 2 - 1); bond(Ob, H1[2], 1, b2 * 2 - 1); bond(Ob, H2[2], 1, b2 * 2 - 1);
+          word('ammonia', [48, 150], '#FBB6D6', sB * b1 * (1 - b2 * 2)); word('ammonia', [152, 150], '#FBB6D6', sB * b1 * (1 - b2 * 2)); word('carbon dioxide', [100, 174], '#BFDBFE', sB * b1 * (1 - b2 * 2));
+          word('urea', [100, 46], '#FBB6D6', b2 * 2 - 1, true); word('water', [100, 221], '#E2E8F0', b2 * 2 - 1);
+          atom('C', Cb, sB); atom('O', Ot, sB); atom('O', Ob, sB); atom('N', N2, sB); H2.forEach(function (h) { atom('H', h, sB); });
+        }
+        /* the ammonia's own atoms, through both stages: the nitrogen and one hydrogen of the amine group, and the water's two hydrogens */
+        atom('N', N1, 1); atom('H', H1[0], 1); atom('H', H1[1], wa); atom('H', H1[2], wa);
+        /* the window's own name */
+        word('one amino acid, as its atoms', [100, 17], '#E9DDFF', sA * (1 - a3 * 2), true); word('a keto acid + ammonia', [100, 17], '#E9DDFF', sA * (a3 * 2 - 1), true); word('two ammonia + one carbon dioxide', [100, 17], '#E9DDFF', sB * (1 - b2 * 2), true); word('one urea + one water', [100, 17], '#E9DDFF', b2 * 2 - 1, true);
+        c.restore();
+        D.rr(c, PM.x, PM.y, PM.w, PM.h, 12); c.strokeStyle = EXT; c.lineWidth = 1.6; c.stroke();
+        c.restore();
+      }
       var o = clocks({
         W: W, H: H,
         fit: function (a) { W = a ? Math.max(500, Math.round(H * a)) : 600; this.W = W; B = A.Body(WIN, W * .36, H); PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 }; },
@@ -294,6 +382,7 @@
                 }
               }
             });
+            molecules(c, t);
           });
         },
         labels: function (t) {
