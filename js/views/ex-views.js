@@ -343,15 +343,19 @@
 
   /* ======================================================================= 5. Inside a kidney */
   var KIDNEY = {
-    cortex: { fills: ['#cc7570', '#dda198', '#e5b8af'] },
+    /* the cortex is ONE flat shape since 6 Dec 2026: Servier's shine and shadow on it (the kidney's outside, seen in 3D) were taken
+       out of the drawing, because the Cortex button left them unlit and a pupil read them as another layer (Daniel) */
+    cortex: { fills: ['#dda198'] },
     /* its pyramids are pale: lit more strongly, so it reads in the same amber as the cortex and the pelvis (audit 2) */
-    medulla: { fills: ['#f0d5cd', '#edcec7', '#ffffff', '#333333'], boxIn: [20, 20, 190, 300], fillA: .9 },
+    medulla: { fills: ['#f0d5cd'], boxIn: [20, 20, 190, 300], fillA: .9 },
     /* the pelvis is one shape with the ureter in the drawing: it is cut at the hilum, where the ureter leaves the kidney (x 176) */
     pelvis: { fills: ['#fdc270', '#d79641', '#b97625'], cut: [0, 0, 176, 322] }
   };
   var PHOTO = { src: 'assets/photos/kidney-cut-900.jpg' };
   Views.add('kidcut', function (spec, ctx) {
-    var W = 600, H = 560, t = 0, cur = null, art = SA.load('kidney-section'), block = SA.load('nephron-block');
+    var W = 600, H = 560, t = 0, cur = null, art = SA.load('kidney-section'), NP = A.nephron();
+    /* the part of the section that the Nephrons picture magnifies (the same window as the station's animation) */
+    var ZW = { x: 109, y: 4, w: 72, h: 56.4 };
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
     var PH = { cortex: [.06, .52], medulla: [.28, .52], pelvis: [.50, .52] };
@@ -361,8 +365,11 @@
       LAY.photo = { x: gap, y: top, w: pw, h: ph };
       var dw = pw, s = art.ok ? Math.min(dw / art.w, ph / art.h) : 1;
       LAY.art = { x: gap * 2 + pw + (dw - (art.ok ? art.w * s : 0)) / 2, y: top + (ph - (art.ok ? art.h * s : 0)) / 2, s: s };
-      var sb = block.ok ? Math.min(dw / block.w, ph / block.h) : 1;
-      LAY.block = { x: gap * 2 + pw + (dw - (block.ok ? block.w * sb : 0)) / 2, y: top + (ph - (block.ok ? block.h * sb : 0)) / 2, s: sb };
+      /* Nephrons: the lab's ONE nephron (js/ex-art.js), the whole picture wide, with a small kidney that marks where it lies */
+      var sn = Math.min((W - 16) / NP.W, (H - 2 * top) / NP.H);
+      LAY.neph = { x: (W - NP.W * sn) / 2, y: (H - NP.H * sn) / 2, s: sn };
+      var si = 112 / 322;
+      LAY.inset = { x: 22, y: 276, s: si, w: 208 * si + 14, h: 322 * si + 14 };   /* in the nephron's own units */
     }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
@@ -370,24 +377,41 @@
       draw: function (c) {
         layout();
         sc(c, W, H, '#16283A', '#0E1D2E', function () {
+          if (cur === 'nephrons') {
+            var N = LAY.neph, I = LAY.inset;
+            c.save(); D.rr(c, N.x, N.y, NP.W * N.s, NP.H * N.s, 12); c.clip(); c.translate(N.x, N.y); c.scale(N.s, N.s);
+            NP.ground(c, 0, NP.W, .35); NP.body(c, {});
+            if (art.ok) {
+              D.rr(c, I.x, I.y, I.w, I.h, 8); c.fillStyle = '#FFFFFF'; c.fill();
+              art.draw(c, I.x + 7, I.y + 7, I.s, 1);
+              c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
+              c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
+            }
+            c.restore();
+            return;
+          }
           var Q = LAY.photo;
           c.save(); D.rr(c, Q.x, Q.y, Q.w, Q.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(Q.x, Q.y, Q.w, Q.h);
           if (img.ok) { var s = Math.min(Q.w / img.naturalWidth, Q.h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; Q.ix = Q.x + (Q.w - iw) / 2; Q.iy = Q.y + (Q.h - ih) / 2; Q.iw = iw; Q.ih = ih; c.drawImage(img, Q.ix, Q.iy, iw, ih); }
           c.restore();
-          var R = LAY.art, K = LAY.block;
+          var R = LAY.art;
           c.save(); D.rr(c, R.x - 6, LAY.photo.y, W - R.x - 8, LAY.photo.h, 10); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
-          if (cur === 'nephrons') { block.draw(c, K.x, K.y, K.s, 1); }
-          else {
-            art.draw(c, R.x, R.y, R.s, 1);
-            if (cur && KIDNEY[cur]) { art.dim(c, R.x, R.y, R.s, KIDNEY[cur], .62, '255,255,255'); art.part(c, R.x, R.y, R.s, KIDNEY[cur], '245,166,35', .7); }
-          }
+          art.draw(c, R.x, R.y, R.s, 1);
+          if (cur && KIDNEY[cur]) { art.dim(c, R.x, R.y, R.s, KIDNEY[cur], .62, '255,255,255'); art.part(c, R.x, R.y, R.s, KIDNEY[cur], '245,166,35', .7); }
         });
       },
       labels: function () {
         var L = [], Q = LAY.photo, R = LAY.art;
+        if (cur === 'nephrons') {
+          var N = LAY.neph, I = LAY.inset; if (!N) return L;
+          var at = function (id, text, x, y, side) { L.push({ id: id, text: text, x: N.x + x * N.s, y: N.y + y * N.s, side: side }); };
+          at('ng', 'glomerulus', 71, 96, 'T'); at('nt', 'tubule', 296, 66, 'T');
+          at('nk', 'this part of the kidney, magnified', I.x + I.w / 2, I.y + I.h, 'B'); at('nl', 'loop of the tubule', NP.at(NP.U.bend, 0)[0], NP.at(NP.U.bend, 0)[1], 'B'); at('nd', 'collecting duct', 536, 446, 'B');
+          return L;
+        }
         if (!Q || Q.iw == null) return L;
         function onPhoto(id, text, k, side) { var p = PH[k]; L.push({ id: id, text: text, x: Q.ix + p[0] * Q.iw, y: Q.iy + p[1] * Q.ih, side: side }); }
-        if (cur !== 'nephrons') {
+        {
           if (!cur || cur === 'cortex') onPhoto('pc', 'cortex', 'cortex', 'T');
           if (!cur || cur === 'medulla') onPhoto('pm', 'medulla', 'medulla', 'B');
           if (!cur || cur === 'pelvis') onPhoto('pp', 'pelvis', 'pelvis', 'T');
@@ -400,11 +424,6 @@
                beside the medulla's, and on a phone their two pins stood on each other (look, 4 Dec 2026) */
             if (!cur || cur === 'pelvis') L.push({ id: 'dp', text: 'pelvis', x: R.x + 116 * R.s, y: R.y + 140 * R.s, side: 'T' });
           }
-        } else if (block.ok) {
-          var K = LAY.block;
-          /* ends on a glomerulus (the block's at 64, 66), not on the tissue between two (audit 2) */
-          L.push({ id: 'bc', text: 'cortex: the glomeruli', x: K.x + 64 * K.s, y: K.y + 66 * K.s, side: 'T' });
-          L.push({ id: 'bm', text: 'medulla: loops and collecting ducts', x: K.x + block.w * .5 * K.s, y: K.y + block.h * .7 * K.s, side: 'B' });
         }
         return L;
       }
@@ -421,59 +440,52 @@
   });
 
   /* ======================================================================= 6. The nephron */
-  var NEPH = {
-    /* the knot only (shape 71 is the arteriole that runs to it: lit, it spilled the glomerulus onto the efferent arteriole, audit 2) */
-    glom: { idx: [93, 104, 105, 95, 96, 97, 98, 99, 100, 101, 102, 103, 162, 163, 164, 165, 166, 167], cut: [40, 34, 98, 96] },
-    capsule: { idx: [20, 21, 66, 67, 68, 69, 70] },
-    /* the tubule is ONE shape in Servier's drawing: its three parts are cut from it by rectangles (6 Dec 2026, Daniel: "right now you
-       just have tubule in general"). The proximal convoluted tubule: the coils beside the capsule; the loop of Henle: the two long
-       limbs below them; the distal convoluted tubule: the coils on the collecting duct's side */
-    pct: { idx: [14, 28], cut: [0, 0, 150, 112] },
-    loop: { idx: [14, 28], cut: [0, 112, 172, 385] },
-    dct: { idx: [14, 28], cut: [[150, 0, 212, 112], [172, 112, 212, 385]] },
-    duct: { idx: [14, 42], cut: [212, 176, 252, 385] },
-    /* the vessels keep their own red and blue when lit (an amber tint had turned the vein khaki): outlined, not tinted */
-    vessels: { idx: [3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 35, 36, 37, 168, 71, 106, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 120, 121, 122, 123, 169, 170, 171], keep: true }
-  };
+  /* Since 6 Dec 2026 the picture is the lab's ONE nephron (js/ex-art.js `nephron`), the same drawing as the station's first animation,
+     not Servier's (Daniel: "invest more time to make sure that the nephron drawing is good"; its vessels were red in places and pale
+     pink in others). A button lights its own part and names it */
   Views.add('nephron', function (spec, ctx) {
-    var W = 520, H = 640, t = 0, cur = null, art = SA.load('nephron-vessels'), L0 = {};
+    var NP = A.nephron(), U = NP.U, W = 600, H = 560, t = 0, cur = null, L0 = { x: 0, y: 0, s: 1 };
+    var TUBE_PART = { pct: [0, U.pct1], loop: [U.pct1, U.lh1], dct: [U.lh1, U.dct1], duct: [U.cd0 - .02, 1] };
+    function lay() { var s = Math.min((W - 16) / NP.W, (H - 104) / NP.H); L0 = { s: s, x: (W - NP.W * s) / 2, y: (H - NP.H * s) / 2 }; }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
-      fit: function (a) { W = a ? Math.max(420, Math.round(H * a)) : 520; scene.W = W; },
-      /* the white beside the drawing's left edge holds the vein's name, joined by a short level line */
-      margins: function () { if (!art.ok) return null; var s = Math.min((W - 60) / art.w, (H - 128) / art.h); return [(W - art.w * s) / 2 - 2, 20]; },
+      fit: function (a) { W = a ? Math.max(520, Math.round(H * a)) : 600; scene.W = W; },
       draw: function (c) {
         sc(c, W, H, '#16283A', '#0E1D2E', function () {
-          c.save(); D.rr(c, 10, 54, W - 20, H - 108, 12); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
-          if (!art.ok) return;
-          var s = Math.min((W - 60) / art.w, (H - 128) / art.h); L0 = { x: (W - art.w * s) / 2, y: (H - art.h * s) / 2, s: s };
-          art.draw(c, L0.x, L0.y, s, 1);
-          if (cur && NEPH[cur]) { art.dim(c, L0.x, L0.y, s, NEPH[cur], .62, '255,255,255'); art.part(c, L0.x, L0.y, s, NEPH[cur], '245,166,35', .66); }
+          lay();
+          c.save(); D.rr(c, L0.x, L0.y, NP.W * L0.s, NP.H * L0.s, 12); c.clip(); c.translate(L0.x, L0.y); c.scale(L0.s, L0.s);
+          NP.ground(c, 0, NP.W, .35); NP.body(c, {});
+          /* the part pressed stays clear and the rest is veiled */
+          if (cur === 'glom') NP.spot(c, [{ circle: [NP.G.cx - 3, NP.G.cy, 31] }]);
+          else if (cur === 'capsule') NP.spot(c, [{ pts: NP.CAPS.pts, w: 7 }]);
+          else if (cur === 'vessels') NP.spot(c, [{ pts: NP.AFF.pts, w: 11 }, { pts: NP.EFF.pts, w: 7 }, { pts: NP.CAPL.pts, w: 6.5 }, { pts: NP.VR.pts, w: 6.5 }, { pts: NP.VEIN.pts, w: 7 }].concat(NP.KNOT.map(function (ln) { return { pts: ln.pts, w: 5.5 }; })));
+          else if (TUBE_PART[cur]) NP.spot(c, [{ pts: NP.TUBE.part(TUBE_PART[cur][0], TUBE_PART[cur][1]).pts, w: cur === 'loop' ? 12.5 : 16 }]);
+          c.restore();
         });
       },
       labels: function () {
-        if (!art.ok || L0.s == null) return [];
         var L = [];
         function lab(id, text, x, y, side) { L.push({ id: id, text: text, x: L0.x + x * L0.s, y: L0.y + y * L0.s, side: side }); }
-        if (!cur || cur === 'glom') lab('g', 'glomerulus', 70, 66, 'T');
-        if (!cur || cur === 'capsule') lab('c', 'Bowman’s capsule', 52, 62, 'T');
-        if (cur === 'pct') lab('p', 'proximal convoluted tubule', 110, 20, 'T');
-        if (!cur || cur === 'loop') lab('l', 'loop of Henle', 137, 240, 'B');
-        if (cur === 'dct') lab('dc', 'distal convoluted tubule', 180, 40, 'T');
-        if (!cur || cur === 'duct') lab('d', 'collecting duct', 230, 330, 'B');
-        /* both vessels named from their tops, with short lines; the capillaries' name ends on a capillary, not on the tubule */
-        if (cur === 'vessels') { lab('a', 'from the renal artery', 24, 96, 'T'); lab('v', 'to the renal vein', 7, 158, 'B');   /* from below, on the dark band: at the side its words lay on the white drawing */ lab('k', 'capillaries round the tubule', 165, 49, 'T'); }
+        var bend = NP.at(U.bend, 0);
+        if (!cur || cur === 'glom') lab('g', 'glomerulus', 71, 96, 'T');
+        if (!cur || cur === 'capsule') lab('c', 'Bowman’s capsule', 124, 85, 'T');
+        if (!cur || cur === 'pct') lab('p', 'proximal convoluted tubule', 296, 66, 'T');
+        if (!cur || cur === 'loop') lab('l', 'loop of Henle', bend[0], bend[1], 'B');
+        if (!cur || cur === 'dct') lab('dc', 'distal convoluted tubule', 455, 154, 'T');
+        if (!cur || cur === 'duct') lab('d', 'collecting duct', 536, 446, 'B');
+        /* each vessel named where a line reaches it and crosses nothing: the arteriole from above, the capillary under the first bend
+           of the tubule from below, the vein where it leaves at the right */
+        if (cur === 'vessels') { lab('a', 'from the renal artery', 30, 60, 'T'); lab('k', 'blood capillary', 240, 172, 'B'); lab('v', 'to the renal vein', 592, 237, 'T'); }
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the tubule, the collecting duct, and the capillaries round the tubule.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the proximal convoluted tubule, the loop of Henle, the distal convoluted tubule, the collecting duct, and the capillary beside them.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['glom', 'Glomerulus'], ['capsule', 'Capsule'], ['pct', 'Proximal tubule'], ['loop', 'Loop of Henle'], ['dct', 'Distal tubule'], ['duct', 'Collecting duct'], ['vessels', 'Blood vessels']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
-    SA.on(function () { if (V) { V.names(); V.paint(); } });
     function sync() { pressAll(V, ['glom', 'capsule', 'pct', 'loop', 'dct', 'duct', 'vessels'], cur); V.names(); V.paint(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'One nephron and its blood vessels',
-      credit: SERVIER + ' A real nephron is about 3 cm long, and a kidney has about a million.',
+      credit: 'Drawn for this lab, after the nephron of Servier Medical Art (CC BY 4.0). A real nephron is about 3 cm long, and a kidney has about a million.',
       focus: function (part) { cur = part || null; sync(); } };
   });
 

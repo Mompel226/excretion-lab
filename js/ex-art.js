@@ -325,6 +325,129 @@
     }
   }
 
+  /* ======================================================================= one nephron, in its true shape */
+  /* ONE drawing of a nephron for the whole lab (6 Dec 2026; Daniel: "invest more time to make sure that the nephron drawing is good";
+     the two drawings it replaced, Servier's, coloured some vessels red and others pale pink, with no rule a pupil could read). Its
+     frame is 600 x 470: the cortex above the line y = BY, the medulla below. The glomerulus in its Bowman's capsule; the proximal
+     convoluted tubule, long and coiled, the widest, its cells with microvilli; the loop of Henle, a thin descending limb and a thick
+     ascending limb; the distal convoluted tubule, short; the collecting duct, which another nephron's tubule joins. The blood has
+     ONE colour rule: red in the arterioles and in every capillary, blue only in the vein.
+       ground(c, x0, x1, salt, words)   the two regions between x0 and x1 (salt 0 to 1: the medulla's tone), with their two words
+                                 unless words is false
+       body(c, { urine })        the vessels, the tubule's liquid (urine: 0 to 1, yellow low in the duct) and its walls
+       glow(c, u0, u1, a)        a soft light along a stretch of the tubule (u: parts of its length; U names the stretches' ends)
+       glowLine(c, line, a), glowGlom(c, a)   the same along a vessel, and round the glomerulus
+       spot(c, holes, a)         one part shown and the rest veiled, for a picture's button
+     Used by the film "The parts of a nephron" (js/ex-films.js), station 5's Nephrons picture and station 6's picture
+     (js/views/ex-views.js). */
+  var NEPHRON = null;
+  function nephron() {
+    if (NEPHRON) return NEPHRON;
+    var H = 470, BY = 236;
+    var G = { cx: 92, cy: 112, R: 42 };
+    /* the tubule's middle line, from the capsule to the foot of the collecting duct, in the film's own units (600 x 470). The proximal
+       convoluted tubule is long and coiled (two tall bends); the distal one is short, with one low bend (the science review, 6 Dec 2026:
+       the two had been drawn alike, and a pupil would confuse them) */
+    var TUBE = D.line(D.smooth([[132, 112], [146, 105], [156, 90], [165, 74], [184, 66], [203, 74], [211, 92], [216, 114], [223, 138], [240, 152], [257, 140], [263, 116], [268, 94], [277, 76], [296, 66], [314, 72], [321, 90], [322, 116],
+      [322, 150], [322, 200], [322, 260], [322, 320], [322, 350], [322, 367], [329, 385], [347, 392], [365, 385], [372, 367], [372, 350], [372, 320], [372, 260], [372, 200], [373, 174], [380, 152], [394, 140],
+      [412, 136], [430, 143], [446, 154], [464, 154], [480, 141], [494, 126], [510, 117], [524, 122], [533, 138], [536, 160], [536, 220], [536, 300], [536, 400], [536, 486]], 8), 2);
+    var U = { pct1: TUBE.near([321, 90]), desc0: TUBE.near([322, 150]), bend: TUBE.near([347, 392]), medA: TUBE.near([372, 252]), asc1: TUBE.near([372, 200]), lh1: TUBE.near([373, 174]), dct0: TUBE.near([394, 140]), dct1: TUBE.near([524, 122]), cd0: TUBE.near([536, 170]) };
+    /* half the width of the space inside, and the thickness of the wall, along the tubule: the proximal tubule is the widest, with the
+       thickest wall; the descending limb is thin, its wall of flat cells; the ascending limb is thick */
+    function hw(f) { return f < U.pct1 ? 7 : f < U.bend - .012 ? lerp(7, 3.4, D.sstep(U.pct1, U.desc0, f)) : f < U.asc1 ? lerp(3.4, 5, D.sstep(U.bend - .012, U.bend + .03, f)) : f < U.dct1 ? lerp(5, 5.6, D.sstep(U.asc1, U.dct0, f)) : lerp(5.6, 8.5, D.sstep(U.dct1, U.cd0, f)); }
+    function th(f) { return f < U.pct1 ? 6.5 : f < U.bend - .012 ? lerp(6.5, 1.9, D.sstep(U.pct1, U.desc0, f)) : f < U.asc1 ? lerp(1.9, 6.5, D.sstep(U.bend - .012, U.bend + .03, f)) : f < U.dct1 ? lerp(6.5, 4.4, D.sstep(U.asc1, U.dct0, f)) : lerp(4.4, 5, D.sstep(U.dct1, U.cd0, f)); }
+    function coff(f) { return hw(f) + th(f) + 6.5; }                             /* the capillary's middle line: close beside the wall */
+    var F1 = D.line(TUBE.aside(function (f) { return hw(f); }), 2), F2 = D.line(TUBE.aside(function (f) { return -hw(f); }), 2);
+    var WALLC = { fill: '#E3A552', line: 'rgba(118,66,12,.8)', nucleus: 'rgba(112,58,12,.85)', edge: '#8A5416', inner: '#F4CB8C' };
+    var LUM = '#2E7096';
+    /* the capsule: a thin wall round the glomerulus, open towards the tubule */
+    var CAPS = D.line(D.arcPts(G.cx, G.cy, G.R, 14, 346), 2);
+    /* the blood: the afferent arteriole in, a knot of three loops, the efferent arteriole out, then ONE capillary beside the tubule
+       (to the right of its line: below the two convoluted tubules, outside the loop). At the collecting duct the capillary passes
+       behind the tubule and runs down beside the duct, through the medulla, then turns up as a vein that leaves at the edge of the
+       cortex (the review: no vessel stood beside the duct, so the water had nowhere to go; and the vein, which crossed the duct, read
+       as a side pipe of filtrate) */
+    function K(a) { return a.map(function (q) { return [G.cx + q[0] * .74, G.cy + q[1] * .74]; }); }
+    var AFF = D.line(D.smooth([[-14, 40], [14, 48], [36, 64], [52, 80], [65, 93]], 8), 2);
+    var KNOT = [
+      K([[-36, -26], [-27, -16], [-20, -2], [-6, 10], [6, 30], [-10, 38], [-25, 28], [-27, 12], [-31, 2], [-44, -3]]),
+      K([[-36, -26], [-26, -22], [-14, -35], [6, -39], [22, -25], [16, -8], [-2, -9], [-16, -3], [-30, 0], [-44, -3]]),
+      K([[-36, -26], [-26, -19], [-8, -24], [14, -14], [26, 4], [16, 22], [0, 18], [-14, 8], [-30, 1], [-44, -3]])
+    ].map(function (q) { return D.line(D.smooth(q, 8), 2); });
+    function at(u, off) { var a = TUBE.at(u); return [a[0] + a[2] * (off || 0), a[1] + a[3] * (off || 0)]; }
+    var C0 = .012, C1 = TUBE.near([500, 121]), CAP0 = at(C0, coff(C0));
+    var CAPL = D.line(TUBE.part(C0, C1).aside(function (f) { return coff(lerp(C0, C1, f)); }), 2);
+    /* the efferent arteriole: out at the same side as the blood came in, then under the capsule to the capillary */
+    var EFF = D.line(D.smooth([[59, 110], [45, 122], [44, 144], [60, 163], [88, 169], [114, 161], [130, 145], [CAP0[0], CAP0[1]]], 8), 2);
+    var ce = CAPL.at(1), VRX = 558;
+    var VR = D.line(D.smooth([[ce[0], ce[1]], [511, 152], [520, 166], [536, 174], [550, 178], [557, 192], [VRX, 214], [VRX, 300], [VRX, 398], [560, 420], [567, 432]], 8), 2);
+    var VEIN = D.line(D.smooth([[567, 432], [574, 422], [576, 400], [576, 300], [576, 264], [580, 248], [592, 238], [624, 233]], 8), 2);
+    var VESC = { wall: '#F2B9AC', fill: '#D8473E', wallW: 1.5, shine: .17 }, VEINC = { wall: '#263E7C', fill: '#4F74C8', wallW: 1.5, shine: .2 };
+    /* the end of ANOTHER nephron's tubule, cut short: many nephrons join one collecting duct */
+    var STUB = D.line(D.smooth([[452, 200], [476, 198], [498, 202], [516, 212], [528, 224], [536, 236]], 8), 2), SH = 5.2, ST = 4.4;
+    var S1 = D.line(STUB.aside(SH), 2), S2 = D.line(STUB.aside(-SH), 2);
+    function lumen(c, u0, u1) { var A0 = F1.part(u0, u1).pts, B0 = F2.part(u0, u1).pts; D.trace(c, A0, B0); }
+    function ground(c, x0, x1, salt, words) {
+      var gm = c.createLinearGradient(0, BY, 0, H), k = salt == null ? .35 : salt;
+      gm.addColorStop(0, 'rgba(148,163,184,' + (.05 * k).toFixed(3) + ')'); gm.addColorStop(1, 'rgba(148,163,184,' + (.3 * k).toFixed(3) + ')');
+      c.fillStyle = 'rgba(232,150,120,.07)'; c.fillRect(x0, 0, x1 - x0, BY); c.fillStyle = gm; c.fillRect(x0, BY, x1 - x0, H - BY);
+      c.strokeStyle = 'rgba(226,232,240,.4)'; c.lineWidth = 1; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(x0, BY); c.lineTo(x1, BY); c.stroke(); c.setLineDash([]);
+      if (words === false) return;
+      /* the two words stay at least 7 pt tall on the screen, a phone's too; a one-colour gradient ink, so the print stills keep it light */
+      var ink = c.createLinearGradient(0, 0, 0, 1); ink.addColorStop(0, '#CBD5E1'); ink.addColorStop(1, '#CBD5E1');
+      var perUnit = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (global.devicePixelRatio || 1), fs = Math.max(12, Math.min(18, 9.6 / (perUnit || 1)));
+      c.fillStyle = ink; c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('cortex', 14 + x0 * .5, BY - 8); c.textBaseline = 'top'; c.fillText('medulla', 14 + x0 * .5, BY + 8);
+    }
+    function body(c, o) {
+      o = o || {};
+      /* the blood's vessels: the vein first, then the capillary that becomes it */
+      D.vessels(c, [{ ln: VEIN, w: 7 }], VEINC);
+      var gv = c.createLinearGradient(0, 380, 0, 434); gv.addColorStop(0, VESC.fill); gv.addColorStop(1, VEINC.fill);
+      D.vessels(c, [{ ln: AFF, w: function (f) { return lerp(15, 10, f); } }, { ln: EFF, w: 6.4 }, { ln: CAPL, w: 6 }, { ln: VR, w: 6, fill: gv }].concat(KNOT.map(function (ln) { return { ln: ln, w: 6.4, rim: false }; })), VESC);
+      /* the other nephron's tubule: its wall, then its liquid */
+      D.cellWall(c, S1, ST, 12, WALLC); D.cellWall(c, S2, -ST, 12, WALLC);
+      D.trace(c, S1.pts, S2.pts); c.fillStyle = LUM; c.fill();
+      /* the capsule's space and the tubule's, filled with filtrate; lower in the collecting duct it is urine */
+      c.save(); c.beginPath(); c.arc(G.cx, G.cy, G.R, 0, TAU); c.fillStyle = 'rgba(46,112,150,.5)'; c.fill(); c.restore();
+      lumen(c, 0, 1); c.fillStyle = LUM; c.fill();
+      var ur = o.urine || 0; if (ur > .01) { c.save(); lumen(c, U.cd0, 1); c.clip(); var gu = c.createLinearGradient(0, 262, 0, H); gu.addColorStop(0, 'rgba(233,205,85,0)'); gu.addColorStop(.6, 'rgba(233,205,85,' + (.95 * ur).toFixed(3) + ')'); gu.addColorStop(1, 'rgba(233,205,85,' + (.95 * ur).toFixed(3) + ')'); c.fillStyle = gu; c.fillRect(500, 250, 80, 250); c.restore(); }
+      /* the glomerulus's knot again over the capsule's liquid, so the blood stays red inside it */
+      D.vessels(c, KNOT.map(function (ln) { return { ln: ln, w: 6.4, rim: false }; }), VESC);
+      /* the walls: one cell thick, each cell with its nucleus */
+      D.cellWall(c, CAPS, -3.4, 15, WALLC);   /* outwards: the arc runs clockwise, so its right is its inside */
+      D.cellWall(c, F1, function (f) { return th(f); }, 12, WALLC); D.cellWall(c, F2, function (f) { return -th(f); }, 12, WALLC);
+      /* where the other nephron's tubule opens into the duct: its liquid again, over the duct's wall */
+      D.trace(c, S1.part(.62, 1).pts, S2.part(.62, 1).pts); c.fillStyle = LUM; c.fill();
+      var s0 = S1.at(0), s1 = S2.at(0); c.strokeStyle = WALLC.edge; c.lineWidth = 1.3; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke();
+      /* the microvilli of the proximal convoluted tubule's cells: a fringe on the inside of its wall */
+      c.save(); c.strokeStyle = '#F7D9A6'; c.lineWidth = 1.1; c.beginPath();
+      for (var m = .016, dm = 2.7 / TUBE.len; m < U.pct1 - .008; m += dm) { [1, -1].forEach(function (sd) { var a = TUBE.at(m), h = hw(m); c.moveTo(a[0] + a[2] * sd * h, a[1] + a[3] * sd * h); c.lineTo(a[0] + a[2] * sd * (h - 3.8), a[1] + a[3] * sd * (h - 3.8)); }); }
+      c.stroke(); c.restore();
+    }
+    /* a soft light: layers of a wide, faint line, never the canvas's blur filter (an iPad's browser has none) */
+    function glowPts(c, pts, a) { if (a <= .01) return; c.save(); c.strokeStyle = '#FFE9A8'; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter';
+      [[40, .045], [32, .06], [25, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.lineWidth = g[0]; D.trace(c, pts); c.stroke(); }); c.restore(); }
+    function glow(c, u0, u1, a) { if (u1 - u0 < .004) return; glowPts(c, TUBE.part(u0, u1).pts, a); }
+    function glowLine(c, ln, a) { glowPts(c, ln.pts, a); }
+    function glowGlom(c, a) { if (a <= .01) return; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#FFE9A8'; [[10, .05], [6, .06], [2, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.beginPath(); c.arc(G.cx, G.cy, G.R + g[0], 0, TAU); c.fill(); }); c.restore(); }
+    /* one part shown, the rest veiled (a picture's button): `holes` are the stretches to keep clear, each { pts, w } (a line and half
+       the width to clear) or { circle: [x, y, r] }. The veil is made on a canvas of its own, so stretches that overlap stay clear */
+    var veilCv = null;
+    function spot(c, holes, a) {
+      var cv = c.canvas, m = c.getTransform ? c.getTransform() : null; if (!cv || !m) return;
+      if (!veilCv) veilCv = document.createElement('canvas');
+      if (veilCv.width !== cv.width || veilCv.height !== cv.height) { veilCv.width = cv.width; veilCv.height = cv.height; }
+      var v = veilCv.getContext('2d'); v.setTransform(1, 0, 0, 1, 0, 0); v.clearRect(0, 0, cv.width, cv.height); v.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+      v.globalCompositeOperation = 'source-over'; v.fillStyle = 'rgba(9,20,33,' + (a == null ? .64 : a) + ')'; v.fillRect(-50, -50, 700, H + 100);
+      v.globalCompositeOperation = 'destination-out'; v.lineCap = 'round'; v.lineJoin = 'round'; v.strokeStyle = '#000'; v.fillStyle = '#000';
+      holes.forEach(function (h) { if (h.circle) { v.beginPath(); v.arc(h.circle[0], h.circle[1], h.circle[2], 0, TAU); v.fill(); } else { v.lineWidth = h.w * 2; D.trace(v, h.pts); v.stroke(); } });
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(veilCv, 0, 0); c.restore();
+    }
+    return (NEPHRON = { spot: spot, W: 600, H: H, BY: BY, G: G, TUBE: TUBE, U: U, hw: hw, th: th, coff: coff, at: at, KNOT: KNOT, AFF: AFF, EFF: EFF, CAPL: CAPL, VR: VR, VEIN: VEIN, VRX: VRX, STUB: STUB, CAPS: CAPS,
+      WALLC: WALLC, VESC: VESC, VEINC: VEINC, LUM: LUM, ground: ground, body: body, glow: glow, glowLine: glowLine, glowGlom: glowGlom });
+  }
+
+
   global.ExArt = { Body: Body, onBody: onBody, R: R, EXTRA: EXTRA, spark: spark, panel: panel, callout: callout, scatter: scatter, TISSUE: TISSUE,
-    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff };
+    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff, nephron: nephron };
 })(window);
