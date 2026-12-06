@@ -194,14 +194,28 @@
   }));
 
   /* =============================================================== 2. Amino acids in the liver (station `liver`) */
-  var N_AA = 13, N_ASSIM = 5, N_DEAM = 8;
-  function REST(j) { return 18.9 + j * .12; }   /* when the rest of excess amino acid j is respired (its spark), in step 3 */
+  /* The film DRAWS ONE DIAGRAM (Daniel, 6 Dec 2026, of a figure made for his summary: "in the lab, you could generate this diagram ...
+     as the animation ... what ends up appearing on the left is this summary ... it's way more clear than just having each of the
+     steps shown to the student one by one ... You can still have the text on the right, but then end up with this nice diagram").
+     Until then the film counted 13 amino acids in a liver-cell window beside the body (13 → 5 + 8 → 4 urea); its stills, used as a
+     figure of the summary, could not be read ("I do get the images and I don't ... understand what is going on").
+       The picture: a band of BLOOD above ONE LIVER CELL. Each step adds its part and its numbered title, and nothing drawn leaves:
+         0  amino acids arrive in the blood; seven enter the cell
+         1  ASSIMILATION: five are joined into a protein, which enters the blood plasma
+         2  DEAMINATION: the other two are excess: the amino group of each is removed; the rest of each stays in the cell
+         3  UREA FORMS: the two amino groups become one urea (two nitrogen atoms in each urea molecule)
+         4  UREA ENTERS THE BLOOD
+       What has moved on leaves a PALE copy where it stood, so the picture always shows every stage and yet no particle is drawn twice
+       at full strength (the pale copies are drawn on a canvas of their own: tools/film-truth.mjs counts only what is there now). At
+       the end the pale copies come to full strength: the whole diagram, the same picture as the summary's figure.
+       Its words on the picture are the six titles only (kept at least 7 pt tall on any screen) and, where the screen has room, a few
+       words on the arrows; every particle is named in the key. */
+  var LIVER_N = 7, LIVER_JOIN = 5;
   L.add('liverfilm', Film({
     title: 'Amino acids in the liver',
-    aria: 'Thirteen amino acids reach the liver in the hepatic portal vein. In a liver cell, five are joined into a protein, which enters the blood. The other eight are excess: each loses its amino group (deamination), and the liver cell converts the amino groups to urea: four urea form and enter the blood. With IB and beyond the syllabus shown, a second window shows one amino acid as its atoms: its amine group leaves as ammonia, and two ammonia molecules and one carbon dioxide molecule make one urea molecule and one water molecule.',
-    credit: BODY + ' The liver cell is drawn for this lab.',
-    pills: [['a', 'Amino acids:'], ['u', 'Urea:']],
-    key: [['amino', 'amino acid (pink: the amino group)', [0, 1, 2]], ['protein', 'protein', [1, 2, 3, 4]], ['deam', 'the rest of an amino acid', [2]], ['ammonia', 'amino group, removed (ammonia)', [2, 3]], ['co2d', 'carbon dioxide', [3]], ['ureaD', 'urea', [3, 4]], ['h2o', 'water', [3, 4]]],
+    aria: 'One diagram is drawn step by step: a band of blood above one liver cell. Amino acids arrive in the blood and enter the liver cell. Assimilation: five amino acids are joined to make a protein, which enters the blood plasma. Deamination: the other two are excess, and the nitrogen-containing part of each, its amino group, is removed. The two amino groups form one urea. The urea enters the blood, which carries it to the kidneys. At the end the whole diagram stays. With IB and beyond the syllabus shown, a window shows one amino acid as its atoms: its amine group leaves as ammonia, and two ammonia molecules and one carbon dioxide molecule make one urea molecule and one water molecule.',
+    credit: 'Drawn for this lab. Only a few amino acids are drawn; a liver cell is far larger than they are.',
+    key: [['amino', 'amino acid (pink: the amino group)', [0, 1, 2, 3, 4]], ['protein', 'protein', [1, 2, 3, 4]], ['ammonia', 'amino group, removed (ammonia)', [2, 3]], ['deam', 'the rest of an amino acid', [2, 3, 4]], ['ureaD', 'urea', [3, 4]]],
     M: [0, 7, 14, 21, 27, 33],
     steps: [
       { t: 0, h: 'Amino acids reach the liver', p: [['ig', 'The **amino acids** from digested protein are **absorbed** in the **small intestine**, and the **hepatic portal vein** carries them to the **liver**.', 'card']] },
@@ -211,24 +225,23 @@
       { t: 27, h: 'Urea enters the blood', p: [['ig', '**Urea** diffuses out of the liver cell into the **blood plasma**. The plasma carries the urea to the **kidneys**.']] }
     ],
     make: function () {
-      var W = 600, H = 470, WIN = { x0: 260, y0: 500, w: 300, h: 470 }, B = A.Body(WIN, W * .36, H), PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 };
-      /* where each of the 13 sits in the cell: the first five join into a chain, the last eight are deaminated */
-      /* the window: the blood plasma of a sinusoid along the top third (BAND), one liver cell below; all that happens stands above
-         the lower fifth of the cell, where the key stands */
-      var BAND = .26;
-      function slot(i) { return [.12 + (i % 7) * .12, .34 + Math.floor(i / 7) * .1]; }
-      /* the five join where they stand, in the upper row: the protein then rises into the plasma past no other amino acid (from below
-         the second row it had crossed it; 5 Dec 2026) */
-      function chainAt(i) { return [.16 + i * .085, .335 + (i % 2) * .035]; }
-      function deamAt(j) { return [.14 + (j % 4) * .18, .52 + Math.floor(j / 4) * .12]; }
-      function meetAt(u) { return [.18 + u * .18, .7]; }
-      /* where the protein is at time t (its name follows it): it folds in the cell, then leaves into the plasma, lying flat, and sways there */
-      function protAt(t, amb) { var lk = ease(seg(t, 11.4, 13.4)), c0 = [PN.x + PN.w * .33, PN.y + PN.h * .352], c1 = [PN.x + PN.w * (.34 + (t > 13.4 ? .1 * Math.sin((amb - 13.4) * .35) : 0)), PN.y + PN.h * .09]; return [lerp(c0[0], c1[0], lk), lerp(c0[1], c1[1], lk)]; }
+      var W = 600, H = 470, SB = 8.6, SP = 21;                                   /* a bead's size; the protein's */
+      var COLD = { blood: '#F7D3CE', bloodE: '#C4473D', cell: '#FCEEDC', cellE: '#A9743A', ink: '#1F2A36', acc: '#93381F', nuc: '#C9B3D9', nucE: '#6B4C82' };
+      /* the stations of the diagram, in its own box (600 x 470): where the amino acids wait in the blood, stand in the cell, join, and so on */
+      var WP = [[204, 30], [228, 54], [252, 36], [276, 60], [300, 40], [216, 70], [264, 72]], BS = [[326, 34], [356, 62], [384, 38]];
+      var CL = [[60, 170], [98, 190], [134, 166], [72, 218], [114, 230], [152, 208], [170, 176]];
+      var CHC = [352, 200], FOLD = P.fold(LIVER_JOIN, 5), CH = FOLD.map(function (f) { return [CHC[0] + f[0] * SP * .5, CHC[1] + f[1] * SP * .5]; });
+      var PBL = [482, 46], EX = [[62, 332], [98, 342]], MID = [[240, 332], [258, 344]], KN = [[254, 326], [274, 340]], RS = [[256, 390], [288, 396]], UR = [416, 336], UBL = [578, 40];
+      var AR0 = [[258, 92], [258, 140]], AR1 = [[192, 200], [298, 200]], AR2 = [[398, 180], [482, 176], [482, 96]], AR3 = [[124, 337], [226, 337]], AR4 = [[296, 337], [396, 337]], AR5 = [[432, 330], [582, 310], [578, 96]];
+      function qpt(Q, k) { if (Q.length === 2) return [lerp(Q[0][0], Q[1][0], k), lerp(Q[0][1], Q[1][1], k)]; var u = 1 - k; return [u * u * Q[0][0] + 2 * u * k * Q[1][0] + k * k * Q[2][0], u * u * Q[0][1] + 2 * u * k * Q[1][1] + k * k * Q[2][1]]; }
+      function mix2(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
+      /* where excess amino acid j (0, 1) stands at time t: in the cell's group, then at its own station, then at the arrow's end */
+      function excessAt(j, t) { var kd = ease(seg(t, 14.8 + j * .3, 16.4 + j * .3)), ka = ease(seg(t, 17.2 + j * .2, 18.9 + j * .2)); return ka > 0 ? mix2(EX[j], MID[j], ka) : mix2(CL[LIVER_JOIN + j], EX[j], kd); }
       /* THE MOLECULES (Daniel, 5 Dec 2026, night: "show actually the molecule ... the amino group, the radical ... the carboxyl ... and
          then you show actually carbon dioxide appearing, binding to the amino group, and then forming urea and water ... showing 2
          dots, 1 dot green, and then the pink dot ... doesn't really help understand that is part of the molecule. It feels like
          something attached"). In steps 3 and 4, while the IB-and-beyond switch is on (js/extras.js: html.no-extras when it is off), a
-         second window stands over the lower part of the body picture, joined by a line to one of the excess amino acids in the cell:
+         window stands at the right of the cell, joined by a line to one of the excess amino acids:
            step 3  that amino acid as its atoms, drawn as the IB guide asks (B1.2.1): the alpha carbon with the amine group (pink:
                    the bead's pink knob), the carboxyl group, the R-group (green: the bead) and a hydrogen atom. Then deamination in
                    outline, as glutamate dehydrogenase does it: two hydrogen atoms leave (the alpha carbon's and one of the amine
@@ -242,7 +255,8 @@
       var EXT = '#B388FF', NPINK = '#F472B6', NEDGE = '#8A1E58';
       var ATOM = { C: ['#3A4757', '#0F1720', '#F1F5F9'], N: [NPINK, NEDGE, '#3A0A24'], O: ['#FF7468', '#8A1F1A', '#3A0A08'], H: ['#FFFFFF', '#64748B', '#1E293B'], R: ['#6FD08C', '#185C2C', '#0B2A14'] };
       function extrasOn() { return !document.documentElement.classList.contains('no-extras'); }
-      function PMof() { var w = Math.min(PN.x - 20, 250); return { x: 10, y: H - 10 - w * 1.16, w: w, h: w * 1.16 }; }
+      /* the window stands at the right of the cell, over the part of the diagram that steps 3 and 4 do not use */
+      function PMof() { var DX = (W - 600) / 2, w = 166; return { x: DX + 422, y: 102, w: w, h: w * 1.16 }; }
       function mix(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
       function molecules(c, t) {
         var al = span(t, 14.3, 27, .5); if (al <= .01 || !extrasOn()) return;
@@ -261,9 +275,9 @@
         function word(txt, q, col, a, bold) { a = clamp(a); if (a <= .01) return; var p = P2(q); c.save(); c.globalAlpha *= a; c.fillStyle = ink(col); c.font = (bold ? '700 ' : '600 ') + Math.max(9.5, 10.4 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, p[0], p[1]); c.restore(); }
         function tint(x0, y0, x1, y1, rgb, a) { a = clamp(a); if (a <= .01) return; var p = P2([x0, y0]), q = P2([x1, y1]); c.save(); c.globalAlpha *= a; D.rr(c, p[0], p[1], q[0] - p[0], q[1] - p[1], 9 * u); c.fillStyle = 'rgba(' + rgb + ',.2)'; c.fill(); c.strokeStyle = 'rgba(' + rgb + ',.75)'; c.lineWidth = 1; c.stroke(); c.restore(); }
         c.save(); c.globalAlpha *= al;
-        /* joined to the first of the eight excess amino acids, where it stands in the cell at that moment */
-        var dkL = ease(seg(t, 16.3, 18.3)), sl = slot(N_ASSIM), dh = deamAt(0), bead = [PN.x + lerp(sl[0], dh[0], dkL) * PN.w, PN.y + lerp(sl[1], dh[1], dkL) * PN.h];
-        c.save(); c.strokeStyle = EXT; c.globalAlpha *= .9 * (1 - fin(t, 18.4, .5));   /* until that amino acid's rest is respired (REST) */ c.lineWidth = 1.3; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(bead[0], bead[1]); c.lineTo(PM.x + PM.w, PM.y + PM.h * .3); c.stroke(); c.restore();
+        /* joined to the first of the two excess amino acids, where it stands in the cell at that moment */
+        var bead = excessAt(0, t), DXm = (W - 600) / 2;
+        c.save(); c.strokeStyle = EXT; c.globalAlpha *= .9 * (1 - fin(t, 20.2, .5)); c.lineWidth = 1.3; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(DXm + bead[0] + 8, bead[1] - 4); c.lineTo(PM.x, PM.y + PM.h * .86); c.stroke(); c.restore();
         c.save(); D.rr(c, PM.x, PM.y, PM.w, PM.h, 12); c.fillStyle = '#0C1A28'; c.fill(); c.clip();
         var sA = 1 - fin(t, 21, .6), sB = fin(t, 21.2, .6);
         /* ---------- stage A: one amino acid, then its deamination */
@@ -315,95 +329,84 @@
         D.rr(c, PM.x, PM.y, PM.w, PM.h, 12); c.strokeStyle = EXT; c.lineWidth = 1.6; c.stroke();
         c.restore();
       }
+      /* the pale copies: drawn on a canvas of their own, then laid on the picture */
+      var ghostCv = null;
+      function ghosts(c, alpha, paint) {
+        if (alpha <= .01 || !c.getTransform) return; var cv = c.canvas; if (!ghostCv) ghostCv = document.createElement('canvas');
+        if (ghostCv.width !== cv.width || ghostCv.height !== cv.height) { ghostCv.width = cv.width; ghostCv.height = cv.height; }
+        var g = ghostCv.getContext('2d'), m = c.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+        paint(g); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= alpha; c.drawImage(ghostCv, 0, 0); c.restore();
+      }
       var o = clocks({
         W: W, H: H,
-        fit: function (a) { W = a ? Math.max(500, Math.round(H * a)) : 600; this.W = W; B = A.Body(WIN, W * .36, H); PN = { x: W * .38, y: 16, w: W * .6, h: H - 32 }; },
-        /* the vein's name stands just right of it, its words short of the window */
-        margins: function () { var x0 = B.to([403, 689])[0] + 10; return [60, W - x0, Math.max(50, PN.x - 8 - (x0 + 13))]; },
+        fit: function (a) { W = a ? Math.max(600, Math.round(H * a)) : 600; this.W = W; },
         draw: function (c, t) {
-          var amb = this.amb;
+          var amb = this.amb, DX = (W - 600) / 2;
           screen(c, W, H, null, null, function () {
-            B.draw(c, [['base', .9], ['vc', .6], ['bigart', .5], ['liver', 1], ['stomach', .4], ['gut', 1], ['colon', .45]]);
-            B.tubes(c, 1);
-            /* the stream in the hepatic portal vein fades as the 13 come into the cell (from 5.6 s): the still counts 13, never 13 + 5 */
-            if (t < 5.6) along(c, B, A.R.portal, amb, 5, 24, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al * (1 - seg(t, 4.8, 5.6)), -1 + i); });
-            A.callout(c, B.to([352, 628]), PN);
-            A.panel(c, PN, function () {
-              var X = PN.x, Y = PN.y, Wp = PN.w, Hp = PN.h, s = Math.min(Wp, Hp) * .032;
-              /* the blood space (a sinusoid) at the top, the liver cell below it */
-              A.liverCell(c, X, Y, Wp, Hp, BAND, [.88, .56]);
-              /* the cell's own name, on it (the key stands over the picture's lower right) */
-              c.save(); c.fillStyle = '#6B3A2A'; c.font = '600 ' + Math.round(Hp * .036) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('a liver cell (magnified)', X + Wp * .04, Y + Hp * .82); c.restore();
-              function at(f) { return [X + f[0] * Wp, Y + f[1] * Hp]; }
-              var inK = ease(seg(t, 5.6, 7)), inA = seg(t, 5, 5.6);
-              for (var i = 0; i < N_AA; i++) {
-                var from = [X + Wp * (.1 + (i % 7) * .12), Y + Hp * .13], home = at(slot(i)), p = [lerp(from[0], home[0], inK), lerp(from[1], home[1], inK)];
-                if (t < 5) continue;
-                if (i < N_ASSIM) {
-                  /* assimilation: the five move into a row and join; the chain folds into a protein and leaves into the blood. Each keeps its
-                     pink knob: joining never removes the amino group (only deamination does; the main session, 5 Dec 2026) */
-                  var jk = ease(seg(t, 7.1, 9.3)), ch = at(chainAt(i));
-                  if (t < 11.5) P.amino(c, lerp(p[0], ch[0], jk), lerp(p[1], ch[1], jk), s, inA * (1 - fin(t, 11)), -1.4);
-                } else {
-                  /* step 3 (the educator's review, 5 Dec 2026: the words come first, so the motion does too): each of the eight loses its
-                     amino group where it is, from 14.3 s; then they regroup, each with its ammonia (16.3 to 18.3 s: slowly enough that no
-                     knob moves more than its own width in a frame); then, before the step ends, the rest of each is respired (a spark;
-                     18.9 to 20.7 s), the energy the step's own line names, so making urea in step 4 never seems to release it */
-                  var j = i - N_ASSIM, dk = ease(seg(t, 16.3, 18.3)), dh = at(deamAt(j)), q = [lerp(p[0], dh[0], dk), lerp(p[1], dh[1], dk)];
-                  /* without its amino group it turns to the rest's grey-green in 0.4 s (a dissolve, never in one frame) */
-                  var t0j = 14.3 + j * .2, gr = seg(t, t0j + .1, t0j + .5), sp = REST(j), fa = inA * (1 - seg(t, sp + .3, sp + .9));
-                  if (t < sp + .9) {
-                    if (t < t0j) P.amino(c, q[0], q[1], s, fa, -1.2);
-                    else { if (gr < 1) P.amino(c, q[0], q[1], s, fa * (1 - gr), null); if (gr > 0) P.amino(c, q[0], q[1], s, fa * gr, null, true); }
-                  }
-                  if (t >= sp && t < sp + 1) A.spark(c, q[0], q[1] - s, s * .9, Math.sin(seg(t, sp, sp + 1) * Math.PI));
-                }
-              }
-              /* the chain: bonds once the five meet, then a folded protein that leaves into the blood */
-              if (t >= 9.6 && t < 11.5) { var bk = fin(t, 9.6, .4) * (1 - fin(t, 11)); c.save(); c.globalAlpha *= bk; c.strokeStyle = '#185C2C'; c.lineWidth = 2; c.beginPath(); for (var b = 0; b < N_ASSIM; b++) { var cp = at(chainAt(b)); c[b ? 'lineTo' : 'moveTo'](cp[0], cp[1]); } c.stroke(); c.restore(); for (b = 0; b < N_ASSIM; b++) { var cq = at(chainAt(b)); P.amino(c, cq[0], cq[1], s, 1 - fin(t, 11), -1.4); } }
-              /* its beads are the five amino acids, at their own size (s * 2.38: a bead of a protein is 0.42 of its size): they had halved as they joined */
-              if (t >= 11) { var pp = protAt(t, amb); P.protein(c, pp[0], pp[1], s * 2.38, fin(t, 11), N_ASSIM, 5, 0); }
-              /* ammonia: each amino group slides off its amino acid (from where it was joined, P.amino's knob at -1.2 rad), in 0.6 s, and
-                 waits beside it; in step 4 it moves to a pair: two ammonia and one carbon dioxide make one urea and one water */
-              for (var jj = 0; jj < N_DEAM; jj++) {
-                var t0 = 14.3 + jj * .2, pair = Math.floor(jj / 2), meet = at(meetAt(pair)), dq = ease(seg(t, 16.3, 18.3));
-                if (t < t0 || t >= 23.2) continue;
-                var sl = at(slot(jj + N_ASSIM)), dh2 = at(deamAt(jj)), start = [lerp(sl[0], dh2[0], dq), lerp(sl[1], dh2[1], dq)];
-                var ko = ease(seg(t, t0, t0 + .6)), kj = [start[0] + Math.cos(-1.2) * s * 1.05, start[1] + Math.sin(-1.2) * s * 1.05];
-                var mv = ease(seg(t, 21.1, 22.6)), k0 = [lerp(kj[0], start[0] + s * 1.9, ko), lerp(kj[1], start[1] - s * 1.9, ko)], side = jj % 2 ? 1 : -1;
-                P.knob(c, lerp(k0[0], meet[0] + side * s * .9, mv), lerp(k0[1], meet[1], mv), s * .46, 1 - seg(t, 22.8, 23.2));
-              }
-              for (var u = 0; u < 4; u++) {
-                /* the carbon dioxide comes from a respired rest (one of each pair) as it is respired, and in step 4 goes to the pair's ammonia */
-                var m = at(meetAt(u)), cin = ease(seg(t, 21.1, 22.6)), c2 = [m[0], m[1] + s * 2.4], r0 = at(deamAt(2 * u)), cs = REST(2 * u) + .4;
-                if (t >= cs && t < 23.2) P.co2(c, lerp(r0[0], c2[0], cin), lerp(r0[1], c2[1], cin), s * .4, seg(t, cs, cs + .4) * (1 - seg(t, 22.8, 23.2)));
-                if (t >= 22.8) {
-                  var out = ease(seg(t, 27.1, 30.7)), dest = [X + Wp * (.2 + u * .18 + (t > 31 ? .03 * Math.sin((amb - 31) * .5 + u) : 0)), Y + Hp * .19];
-                  var up = [lerp(m[0], dest[0], out), lerp(m[1], dest[1], out)], ap = seg(t, 22.8, 23.4);
-                  P.urea(c, up[0], up[1], s * .72, ap);
-                  P.water(c, m[0] + s * 1.6, m[1] + s * 1.4, s * .32, ap * (1 - seg(t, 27, 28)));
-                }
-              }
+            c.save(); c.translate(DX, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+            var perUnit = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (window.devicePixelRatio || 1), fT = Math.max(12, Math.min(16, 9.6 / (perUnit || 1))), roomy = perUnit >= .9;
+            function ink(col) { var g = c.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, col); g.addColorStop(1, col); return g; }
+            function words(txt, x, y, o2) { o2 = o2 || {}; var a = o2.a == null ? 1 : o2.a; if (a <= .01) return; c.save(); c.globalAlpha *= a; c.font = (o2.b ? '700 ' : '500 ') + (o2.s || 10) + 'px Inter, sans-serif'; c.fillStyle = ink(o2.col || COLD.ink); c.textAlign = o2.al || 'left'; c.textBaseline = 'middle';
+              String(txt).split('|').forEach(function (ln, i) { c.fillText(ln, x, y + i * (o2.s || 10) * 1.2); }); c.restore(); }
+            function arrow(Q, k, a) { if (k <= .02) return; var pts = [], n = 24, i; for (i = 0; i <= n; i++) pts.push(qpt(Q, k * i / n)); c.save(); c.globalAlpha *= (a == null ? 1 : a);
+              [['rgba(255,255,255,.7)', 4.6], ['#33414F', 2.6]].forEach(function (st) { c.strokeStyle = st[0]; c.lineWidth = st[1]; D.trace(c, pts); c.stroke(); });
+              var e = pts[n], b = pts[n - 1], an = Math.atan2(e[1] - b[1], e[0] - b[0]), L = 8.5; c.fillStyle = '#33414F'; c.beginPath(); c.moveTo(e[0] + Math.cos(an) * 3, e[1] + Math.sin(an) * 3); c.lineTo(e[0] - Math.cos(an - .45) * L, e[1] - Math.sin(an - .45) * L); c.lineTo(e[0] - Math.cos(an + .45) * L, e[1] - Math.sin(an + .45) * L); c.closePath(); c.fill(); c.restore(); }
+            function title(n, txt, x, y, a) { if (a <= .01) return; c.save(); c.globalAlpha *= a; c.beginPath(); c.arc(x, y, fT * .78, 0, TAU); c.fillStyle = COLD.acc; c.fill(); c.restore();
+              words(String(n), x, y + .5, { b: true, s: fT * .95, col: '#FFFFFF', al: 'center', a: a }); words(txt, x + fT * 1.15, y + .5, { b: true, s: fT, col: COLD.acc, a: a }); }
+            /* ---- the two grounds: the blood above, the liver cell below */
+            D.rr(c, 8, 8, 584, 80, 14); c.fillStyle = COLD.blood; c.fill(); c.strokeStyle = COLD.bloodE; c.lineWidth = 1.6; c.stroke();
+            D.rr(c, 8, 96, 584, 366, 18); c.fillStyle = COLD.cell; c.fill(); c.strokeStyle = COLD.cellE; c.lineWidth = 2; c.stroke();
+            c.beginPath(); c.ellipse(44, 432, 24, 18, 0, 0, TAU); c.fillStyle = COLD.nuc; c.fill(); c.strokeStyle = COLD.nucE; c.lineWidth = 1.3; c.stroke();
+            words('BLOOD', 20, 24, { b: true, s: fT, col: '#9A2F27' }); words('A LIVER CELL', 20, 114, { b: true, s: fT, col: '#7A4E1C' });
+            if (roomy) { words('from the small intestine|(hepatic portal vein)', 20, 50, { s: 9.6, col: '#7A2B25' }); words('nucleus', 74, 440, { s: 9.6, col: '#5F6B78' }); }
+            /* how far each move has gone */
+            var gA = .42 + .58 * fin(t, 31.2, 1), i, j;
+            /* no move is faster than a frame can follow: an amino acid's small amino group must stay within reach of where it was (tools/motion-quality.mjs) */
+            var kIn = function (i2) { return ease(seg(t, .2 + i2 * .1, 3 + i2 * .1)); }, kEn = function (i2) { return ease(seg(t, 4.1 + i2 * .06, 6.6 + i2 * .06)); };
+            var kJoin = function (i2) { return ease(seg(t, 8.4 + i2 * .2, 10.9 + i2 * .2)); }, fProt = fin(t, 11.8, .4), kProt = ease(seg(t, 12.4, 13.8));
+            var kSplit = ease(seg(t, 19.2, 20.5)), kUrea = ease(seg(t, 22.6, 24.4)), fUrea = fin(t, 24.4, .5), kOut = ease(seg(t, 28.6, 30.6));
+            /* ---- the arrows, the titles and the dividing line, each from its own step on */
+            arrow(AR0, seg(t, 3.3, 4.1)); if (roomy) words('enter the|liver cell', 268, 110, { s: 9.6, a: fin(t, 3.9) });
+            title(1, 'ASSIMILATION', 204, 150, fin(t, 7.2)); arrow(AR1, seg(t, 7.6, 8.6)); if (roomy) words('joined', 245, 190, { s: 9.6, al: 'center', a: fin(t, 8.6) });
+            arrow(AR2, seg(t, 11.7, 12.5)); if (roomy) words('into the|blood plasma', 492, 124, { s: 9.6, a: fin(t, 12.5) });
+            var dv = fin(t, 14.1); if (dv > .01) { c.save(); c.globalAlpha *= dv; c.strokeStyle = 'rgba(169,116,58,.5)'; c.lineWidth = 1.2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(40, 264); c.lineTo(560, 264); c.stroke(); c.restore(); }
+            title(2, 'DEAMINATION', 150, 290, fin(t, 14.3)); arrow(AR3, seg(t, 16.2, 17.2)); if (roomy) words('amino group|removed', 175, 316, { s: 9.6, al: 'center', a: fin(t, 19.2) });
+            if (fin(t, 19.7) > .01) { c.save(); c.globalAlpha *= fin(t, 19.7); c.strokeStyle = '#6B7785'; c.fillStyle = '#6B7785'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(238, 350); c.lineTo(246, 370); c.stroke(); c.beginPath(); c.moveTo(248.5, 376); c.lineTo(241, 369); c.lineTo(250.5, 366.5); c.closePath(); c.fill(); c.restore(); }
+            title(3, 'UREA FORMS', 316, 290, fin(t, 21.2)); arrow(AR4, seg(t, 21.6, 22.6));
+            title(4, 'UREA ENTERS|THE BLOOD', 446 - (fT - 12) * 9, 216, fin(t, 27.2));   /* larger words on a small screen: further from the arrow */ arrow(AR5, seg(t, 27.5, 28.6)); if (roomy) words('to the kidneys', 562, 70, { s: 9.6, al: 'right', col: '#7A2B25', a: fin(t, 30.6) });
+            /* ---- the pale copies of what has moved on */
+            ghosts(c, gA, function (g) {
+              for (i = 0; i < LIVER_N; i++) { if (kEn(i) > .02) P.amino(g, WP[i][0], WP[i][1], SB, kEn(i), -1 + i); }
+              for (i = 0; i < LIVER_JOIN; i++) { if (kJoin(i) > .02) P.amino(g, CL[i][0], CL[i][1], SB, kJoin(i), -1.4 + i * .9); }
+              if (kProt > .02) P.protein(g, CHC[0], CHC[1], SP, kProt, LIVER_JOIN, 5, 0);
+              for (j = 0; j < 2; j++) { var kd = ease(seg(t, 14.8 + j * .3, 16.4 + j * .3)), ka = ease(seg(t, 17.2 + j * .2, 18.9 + j * .2));
+                if (kd > .02) P.amino(g, CL[LIVER_JOIN + j][0], CL[LIVER_JOIN + j][1], SB, kd, -1.2); if (ka > .02) P.amino(g, EX[j][0], EX[j][1], SB * 1.12, ka, -1.2);
+                if (kUrea > .02) P.knob(g, KN[j][0], KN[j][1], SB * .52, kUrea); }
+              if (kOut > .02) P.urea(g, UR[0], UR[1], SB * 1.2, kOut);
             });
+            /* ---- what is there now */
+            for (i = 0; i < LIVER_N + 3; i++) {
+              var lane = [30 + (i * 13) % 40, 0][0], home = i < LIVER_N ? WP[i] : BS[i - LIVER_N], p = mix2([home[0] - 190, lane], home, kIn(i)), al = Math.min(1, kIn(i) * 6);
+              if (i < LIVER_N) { var ke = kEn(i); if (ke > 0) { var l1 = Math.hypot(258 - WP[i][0], 88 - WP[i][1]), l2 = Math.hypot(CL[i][0] - 258, CL[i][1] - 88), d = ke * (l1 + l2); p = d < l1 ? mix2(WP[i], [258, 88], d / l1) : mix2([258, 88], CL[i], (d - l1) / l2); }   /* at one speed along its two stretches */
+                if (i < LIVER_JOIN) { var kj = kJoin(i); if (kj > 0) { p = mix2(CL[i], CH[i], kj); p[1] -= Math.sin(Math.PI * kj) * 9; } al *= 1 - fProt; }
+                else { var je = i - LIVER_JOIN; p = t >= 14.8 ? excessAt(je, t) : p; if (kSplit > 0) continue; } }
+              else if (t > 3) p = [p[0] + Math.sin(amb * .5 + i) * 2.5, p[1] + Math.cos(amb * .4 + i * 2) * 1.6];
+              if (al > .02) P.amino(c, p[0], p[1], i >= LIVER_JOIN && i < LIVER_N && t >= 16.4 ? SB * 1.12 : SB, al, i < LIVER_JOIN ? -1.4 + i * .9 : -1.2);
+            }
+            if (fProt > .02) { var pc = kProt < .4 ? mix2(CHC, [482, 162], kProt / .4) : mix2([482, 162], PBL, (kProt - .4) / .6); P.protein(c, pc[0], pc[1], SP, fProt, LIVER_JOIN, 5, 0); }
+            if (kSplit > 0) for (j = 0; j < 2; j++) {
+              var body = mix2(MID[j], RS[j], kSplit), k0 = [MID[j][0] + Math.cos(-1.2) * SB * 1.18, MID[j][1] + Math.sin(-1.2) * SB * 1.18], kn = mix2(k0, KN[j], kSplit);
+              P.amino(c, body[0], body[1], SB * 1.12, 1, null, kSplit > .5);
+              if (fUrea < .98) { var ku = mix2(kn, [UR[0] + (j ? 5 : -5), UR[1]], kUrea); P.knob(c, ku[0], ku[1], SB * .52, 1 - fUrea); }
+            }
+            if (fUrea > .02) { var up = kOut <= 0 ? UR : (kOut < .78 ? qpt(AR5, kOut / .78) : mix2(AR5[2], UBL, (kOut - .78) / .22)); P.urea(c, up[0], up[1], SB * 1.2, fUrea); }
+            c.restore();
             molecules(c, t);
           });
         },
-        labels: function (t) {
-          var out = [nm(B, 'li', 'liver', [330, 600], 'T')];
-          /* the vein named level from its stretch between the liver and the intestine, the one place where a line to it crosses
-             neither (audit 5: from above, its line ran over the liver) */
-          if (t < 7) { out.push(nm(B, 'gut', 'small intestine', [450, 880], 'B')); out.push(nm(B, 'pv', 'hepatic portal vein', [403, 689], 'R')); }
-          var X = PN.x, Y = PN.y, Wp = PN.w, Hp = PN.h;
-          out.push({ id: 'bs', text: 'blood plasma', x: X + Wp * .06, y: Y + Hp * .04, side: 'T' });
-          if (t >= 11) { var pq = protAt(t, o.amb || 0); out.push({ id: 'pr', text: 'protein (fibrinogen)', x: pq[0], y: pq[1], side: 'T' }); }
-          return out;
-        },
-        read: function (t, pill) {
-          pill('a', t < 7 ? '13 arriving' : t < 14 ? '13 · 5 joined into a protein' : '13 · 5 in a protein · 8 deaminated', 'warm');
-          pill('u', t < 23.1 ? 'none yet' : '4 (from 8 amino groups)', t < 23.1 ? 'cool' : 'warm');
-        },
-        /* the key names only what is drawn at that moment */
-        keyNow: function (t) { return t < 11 ? ['amino'].concat(t >= 9.6 ? ['protein'] : []) : t < 14.3 ? ['amino', 'protein'] : t < 16.3 ? ['amino', 'protein', 'deam', 'ammonia'] : t < REST(0) + .4 ? ['protein', 'deam', 'ammonia'] : t < REST(7) + .9 ? ['protein', 'deam', 'ammonia', 'co2d'] : t < 22.8 ? ['protein', 'ammonia', 'co2d'] : t < 23.2 ? ['protein', 'ammonia', 'co2d', 'ureaD', 'h2o'] : t < 28 ? ['protein', 'ureaD', 'h2o'] : ['protein', 'ureaD']; }
+        /* every particle is named in the key; the picture's own words are its six titles */
+        labels: function () { return []; },
+        keyNow: function (t) { return t < 11.8 ? ['amino'] : t < 19.2 ? ['amino', 'protein'] : t < 24.4 ? ['amino', 'protein', 'ammonia', 'deam'] : t < 27 ? ['amino', 'protein', 'ammonia', 'deam', 'ureaD'] : ['amino', 'protein', 'deam', 'ureaD']; }
       });
       return o;
     }
