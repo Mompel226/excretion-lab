@@ -248,14 +248,17 @@
         var al = span(t, 14.3, 27, .5); if (al <= .01 || !extrasOn()) return;
         var PM = PMof(), u = PM.w / 200, X = PM.x, Y = PM.y;
         function P2(q) { return [X + q[0] * u, Y + q[1] * u]; }
+        /* every ink of this window is given as a gradient of one colour: the print capture of the Topic 13 decks turns every light PLAIN
+           ink dark, for words that stand on white, and these stand on the window's own dark ground (as the liver cell's "capillary wall") */
+        function ink(col) { var g = c.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, col); g.addColorStop(1, col); return g; }
         function atom(el, q, a) { a = clamp(a); if (a <= .01) return; var p = P2(q), r = (el === 'H' ? 7.2 : 9.6) * u, k = ATOM[el]; c.save(); c.globalAlpha *= a;
           c.beginPath(); if (el === 'R') D.rr(c, p[0] - r, p[1] - r, 2 * r, 2 * r, 3 * u); else c.arc(p[0], p[1], r, 0, TAU);
           c.fillStyle = k[0]; c.fill(); c.strokeStyle = k[1]; c.lineWidth = 1.1; c.stroke();
-          c.fillStyle = k[2]; c.font = '700 ' + Math.max(9.5, r * 1.18).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(el, p[0], p[1] + .5); c.restore(); }
+          c.fillStyle = ink(k[2]); c.font = '700 ' + Math.max(9.5, r * 1.18).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(el, p[0], p[1] + .5); c.restore(); }
         function bond(q0, q1, order, a) { a = clamp(a); if (a <= .01) return; var p = P2(q0), q = P2(q1), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, o2 = lerp(0, 2.3 * u, clamp(order - 1));
           c.save(); c.globalAlpha *= a; c.strokeStyle = '#DCE6F0'; c.lineWidth = 1.7 * u; c.lineCap = 'round';
           [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(p[0] + nx * o2 * sg, p[1] + ny * o2 * sg); c.lineTo(q[0] + nx * o2 * sg, q[1] + ny * o2 * sg); c.stroke(); }); c.restore(); }
-        function word(txt, q, col, a, bold) { a = clamp(a); if (a <= .01) return; var p = P2(q); c.save(); c.globalAlpha *= a; c.fillStyle = col; c.font = (bold ? '700 ' : '600 ') + Math.max(9.5, 10.4 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, p[0], p[1]); c.restore(); }
+        function word(txt, q, col, a, bold) { a = clamp(a); if (a <= .01) return; var p = P2(q); c.save(); c.globalAlpha *= a; c.fillStyle = ink(col); c.font = (bold ? '700 ' : '600 ') + Math.max(9.5, 10.4 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, p[0], p[1]); c.restore(); }
         function tint(x0, y0, x1, y1, rgb, a) { a = clamp(a); if (a <= .01) return; var p = P2([x0, y0]), q = P2([x1, y1]); c.save(); c.globalAlpha *= a; D.rr(c, p[0], p[1], q[0] - p[0], q[1] - p[1], 9 * u); c.fillStyle = 'rgba(' + rgb + ',.2)'; c.fill(); c.strokeStyle = 'rgba(' + rgb + ',.75)'; c.lineWidth = 1; c.stroke(); c.restore(); }
         c.save(); c.globalAlpha *= al;
         /* joined to the first of the eight excess amino acids, where it stands in the cell at that moment */
@@ -283,7 +286,7 @@
           bond(Npos, Hw1, 1, seg(a3, .15, .3)); bond(Npos, Hw2, 1, seg(a3, .15, .3));
           atom('C', Cc, 1); atom('O', Od, 1); atom('O', Oh, 1); atom('H', Hh, 1); atom('R', Rg, 1); atom('C', Ca, 1);
           /* the alpha carbon's mark */
-          c.save(); c.fillStyle = '#CBD5E1'; c.font = '600 ' + Math.max(9.5, 10 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; var pa = P2([97, 109]); c.fillText('α', pa[0], pa[1]); c.restore();
+          c.save(); c.fillStyle = ink('#CBD5E1'); c.font = '600 ' + Math.max(9.5, 10 * u).toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; var pa = P2([97, 109]); c.fillText('α', pa[0], pa[1]); c.restore();
           if (a1 < .99) { c.save(); c.globalAlpha *= 1 - a1; c.strokeStyle = 'rgba(203,213,225,.8)'; c.lineWidth = 1; var l0 = P2([92, 106]), l1 = P2([110, 138]); c.beginPath(); c.moveTo(l0[0], l0[1]); c.lineTo(l1[0], l1[1]); c.stroke(); c.restore(); word('alpha carbon', [128, 146], '#CBD5E1', 1 - a1); }
           atom('H', Ha, 1); atom('H', HNb, 1); word('2 H, to a coenzyme', [146, 212], '#E2E8F0', a1);
           atom('O', Ow, wa); word('water', [Ow[0] + 46, Ow[1] + 4], '#E2E8F0', wa * (1 - seg(a3, 0, .3)));
