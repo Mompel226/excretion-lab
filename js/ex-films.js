@@ -18,8 +18,8 @@
    ============================================================ */
 (function (global) {
   'use strict';
-  var L = global.CircLearn, K = global.WKit, D = global.ExDraw, A = global.ExArt, Film = global.ExFilm, P = global.ExParts, SA = global.SvgArt;
-  if (!L || !K || !D || !A || !Film || !P || !SA) return;
+  var L = global.CircLearn, K = global.WKit, D = global.ExDraw, A = global.ExArt, Film = global.ExFilm, P = global.ExParts;
+  if (!L || !K || !D || !A || !Film || !P || !global.ExKidney) return;
   var seg = D.seg, ease = D.ease, lerp = D.lerp, clamp = D.clamp, TAU = D.TAU;
   var BODY = 'Body: BodyParts3D, The Database Center for Life Science, CC BY-SA 2.1 JP, rendered for this lab. The hepatic portal vein and the hepatic vein are drawn for this lab. Molecules are drawn far larger than they are.';
 
@@ -577,91 +577,57 @@
   }));
 
   /* =============================================================== 5. From a kidney to a nephron (station `kidney`) */
+  /* Since 6 Dec 2026 on the lab's own kidney (js/ex-kidney.js, the drawing Daniel approved for station 5's picture): one move, no
+     cut, from the whole kidney into ONE lobe of it, where the nephrons are drawn in their places; then one nephron is followed. The
+     dots that stood for glomeruli on the whole kidney are gone (Daniel: "you see a lot of dots, but you don't know what those dots
+     are"): the glomeruli are drawn as glomeruli, in the cortex of the lobe. */
   L.add('zoomfilm', Film({
     title: 'From a kidney to a nephron',
     pills: [['n', 'Nephrons:']],
-    aria: 'A kidney cut lengthways: the cortex, the medulla and the pelvis. A small window of the cortex and medulla grows to show the nephrons: each starts with its glomerulus in the cortex, runs into the medulla and back to the cortex, and its urine leaves the kidney in the ureter.',
-    credit: 'The kidney: Servier Medical Art, CC BY 4.0, adapted. The nephron: drawn for this lab. A kidney has about a million nephrons: one is drawn.',
+    aria: 'A kidney cut lengthways: the cortex, the medulla and the pelvis, with the ureter. One part of it, from the surface to the pelvis, is magnified: in the cortex, glomeruli beside small arteries; in the medulla, the loops of the tubules and the collecting ducts, which join and open into the pelvis. One nephron is followed: its glomerulus in the cortex, its loop into the medulla and back, then its collecting duct to the pelvis.',
+    credit: 'Drawn for this lab: a human kidney in the outline of the lamb’s kidney photographed in this station, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: only a few are drawn.',
     M: [0, 5, 10, 16, 22],
     steps: [
       { t: 0, h: 'A kidney cut lengthways', p: [['ig', 'The outer region is the **cortex**; the inner region is the **medulla**. Urine leaves the kidney through the **ureter**.'], ['bey', 'In the middle of the kidney, urine collects in a space, the **pelvis**, before it enters the ureter.']] },
-      { t: 5, h: 'One part, magnified', p: [['ig', 'One part of the kidney, from its surface to the medulla, is magnified.']] },
+      { t: 5, h: 'One part, magnified', p: [['ig', 'One part of the kidney, from its surface to the pelvis, is magnified.']] },
       { t: 10, h: 'Where the nephrons are', p: [['ig', 'Each **nephron** starts in the **cortex**, with its **glomerulus**, and runs into the **medulla** and back to the cortex; its urine then flows through the medulla and leaves the kidney in the **ureter**.', 'card']] },
-      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here: each dot is the glomerulus of one nephron.']] }
+      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here: each glomerulus is the start of one nephron.']] }
     ],
     make: function () {
-      var W = 520, H = 560, ks = SA.load('kidney-section'), NP = A.nephron();
-      /* the window of the section that the block magnifies: at the upper pole, from the surface through the cortex into a pyramid that
-         points down, so the block (cortex on top, medulla below) opens the same way up (the educator's review, 5 Dec 2026: on the side
-         of the kidney the cortex had been on the left, then on top in the block) */
-      /* Since 6 Dec 2026 the window opens on the lab's ONE nephron (js/ex-art.js `nephron`, wider than tall), not on Servier's block of
-         nephrons (Daniel: "extremely simple, very badly done ... some arteries red while others are pink") */
-      var ZW = { x: 109, y: 4, w: 72, h: 56.4 };
-      /* step 4: many glomeruli in the cortex of the whole kidney (only a few of a million): js/ex-art.js `glomeruli`, shared with the
-         picture's Nephrons button */
-      function gloms() { return A.glomeruli(ks); }
+      var W = 520, H = 560, X = global.ExKidney, F = X.FRAME, Lb = X.lobe, n = Lb.neph[Lb.trace];
+      function cardR() { return { x: 10, y: 54, w: W - 20, h: H - 108 }; }
+      function camAt(t) { var R = cardR(), s0 = Math.min((R.w - 20) / F[0], (R.h - 20) / F[1]);
+        /* the lobe stops short of the card's sides: its side names stand there */
+        return X.cam({ x: R.x + (R.w - F[0] * s0) / 2, y: R.y + (R.h - F[1] * s0) / 2, s: s0 }, { x: R.x + 86, y: R.y, w: R.w - 172, h: R.h }, seg(t, 5.2, 9)); }
       return clocks({
         W: W, H: H,
-        /* the picture keeps its height in a wide column: it widens, so the drawings, centred, are never cut (the look of 4 Dec 2026) */
+        /* the picture keeps its height in a wide column: it widens, so the drawing, centred, is never cut (the look of 4 Dec 2026) */
         fit: function (a) { W = a ? Math.max(440, Math.round(H * a)) : 520; this.W = W; },
+        /* the room beside the lobe, where its side names stand */
+        margins: function () { return [96, 96]; },
         draw: function (c, t) {
           screen(c, W, H, '#16283A', '#0E1D2E', function () {
-            c.save(); D.rr(c, 10, 54, W - 20, H - 108, 12); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
-            if (!ks.ok) return;
-            /* in at the window (5.2 to 9 s), and, in step 4, back out to the whole kidney (16 to 18.6 s) */
-            var s0 = Math.min((W - 60) / ks.w, (H - 128) / ks.h), x0 = (W - ks.w * s0) / 2, y0 = (H - ks.h * s0) / 2;
-            var z = ease(seg(t, 5.2, 9)) * (1 - ease(seg(t, 16, 18.6))), sZ = Math.min((W - 60) / ZW.w, (H - 128) / ZW.h), s = lerp(s0, sZ, z);
-            var cx = lerp(x0 + (ZW.x + ZW.w / 2) * s0, W / 2, z), cy = lerp(y0 + (ZW.y + ZW.h / 2) * s0, H / 2, z);
-            var ox = cx - (ZW.x + ZW.w / 2) * s, oy = cy - (ZW.y + ZW.h / 2) * s;
-            c.save(); D.rr(c, 10, 54, W - 20, H - 108, 12); c.clip();
-            ks.draw(c, ox, oy, s, (1 - seg(t, 7.6, 9)) + seg(t, 16.2, 17.4));
-            /* the block grows out of its own window, and goes back into it */
-            var wx = ox + ZW.x * s, wy = oy + ZW.y * s, ww = ZW.w * s, wh = ZW.h * s, bs = Math.min(ww / NP.W, wh / NP.H), bA = seg(t, 6.4, 8.2) * (1 - seg(t, 16.2, 17.4));
-            if (bA > .01) {
-              var bx0 = wx + (ww - NP.W * bs) / 2, by0 = wy + (wh - NP.H * bs) / 2;
-              c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); c.globalAlpha *= bA;
-              c.fillStyle = '#12263A'; c.fillRect(wx, wy, ww, wh);
-              c.translate(bx0, by0); c.scale(bs, bs); NP.ground(c, 0, NP.W, .35, false); NP.body(c, {});
-              /* step 3 traces the nephron in the order of its words: the glomerulus in the cortex, the loop into the medulla and back,
-                 then the collecting duct towards the pelvis (the educator's review: the loop had lit only in step 4) */
-              NP.glowGlom(c, fin(t, 10)); NP.glow(c, NP.U.pct1, NP.U.lh1, fin(t, 11.4)); NP.glow(c, NP.U.cd0 - .02, 1, fin(t, 13.2));
-              c.restore();
-            }
-            var zr = span(t, 3, 9) + .8 * fin(t, 17.6); if (zr > .01) { c.save(); c.globalAlpha *= Math.min(1, zr); c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(wx, wy, ww, wh); c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(wx, wy, ww, wh); c.restore(); }
-            /* step 4: about a million nephrons: many glomeruli appear through the cortex, from the window outwards */
-            var G = t >= 18 ? gloms() : null;
-            if (G) { var gc = [ZW.x + ZW.w / 2, ZW.y + ZW.h / 2]; c.save(); c.fillStyle = '#C8455A'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8;
-              G.forEach(function (q) { var d = Math.min(1, Math.hypot(q[0] - gc[0], q[1] - gc[1]) / 260), a = fin(t, 18.4 + d * 1.6, .4); if (a < .01) return; c.globalAlpha = a; c.beginPath(); c.arc(ox + q[0] * s, oy + q[1] * s, 1.9, 0, TAU); c.fill(); c.stroke(); });
-              c.restore(); }
-            /* while the block fills the picture, a small kidney in the corner keeps the window's place (the educator's review) */
-            var th = span(t, 8.6, 16, .5);
-            if (th > .01) { var tw = 28, ts = tw / ks.w, tx = 18, ty = 57;
-              c.save(); c.globalAlpha *= th; ks.draw(c, tx, ty, ts, 1); c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(tx + ZW.x * ts, ty + ZW.y * ts, ZW.w * ts, ZW.h * ts); c.restore(); }
+            var R = cardR(); c.save(); D.rr(c, R.x, R.y, R.w, R.h, 12); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(R.x, R.y, R.w, R.h);
+            /* step 3 follows one nephron (the others fade), in the order of its words; step 4 shows them all again */
+            X.scene(c, camAt(t), { hi: Lb.trace, dim: .85 * fin(t, 10) * (1 - fin(t, 16)) });
             c.restore();
           });
         },
         labels: function (t) {
-          if (!ks.ok) return [];
-          var s0 = Math.min((W - 60) / ks.w, (H - 128) / ks.h), x0 = (W - ks.w * s0) / 2, y0 = (H - ks.h * s0) / 2;
-          if (t < 5) return [{ id: 'c', text: 'cortex', x: x0 + 178 * s0, y: y0 + 60 * s0, side: 'T' }, { id: 'm', text: 'medulla', x: x0 + 88 * s0, y: y0 + 88 * s0, side: 'T' },
-                             /* the pelvis from its lower right (x 150): a line down from x 110 crossed the lowest pyramid, the medulla (audit 5) */
-                             { id: 'p', text: 'pelvis', x: x0 + 150 * s0, y: y0 + 172 * s0, side: 'B' }, { id: 'u', text: 'ureter', x: x0 + 183 * s0, y: y0 + 300 * s0, side: 'B' }];
-          if (t >= 9 && t < 16.2) {
-            var sZ = Math.min((W - 60) / ZW.w, (H - 128) / ZW.h), ox = W / 2 - (ZW.x + ZW.w / 2) * sZ, oy = H / 2 - (ZW.y + ZW.h / 2) * sZ, ww = ZW.w * sZ, wh = ZW.h * sZ, bs = Math.min(ww / NP.W, wh / NP.H);
-            var bx = ox + ZW.x * sZ + (ww - NP.W * bs) / 2, by = oy + ZW.y * sZ + (wh - NP.H * bs) / 2;
-            var out = [{ id: 'bc', text: 'cortex', x: bx + 250 * bs, y: by + 28 * bs, side: 'T' }, { id: 'bm', text: 'medulla', x: bx + 150 * bs, y: by + 330 * bs, side: 'B' }];
-            if (t >= 10) out.push({ id: 'gl', text: 'glomerulus', x: bx + 71 * bs, y: by + 96 * bs, side: 'T' });
-            if (t >= 13.2) out.push({ id: 'du', text: 'collecting duct', x: bx + 536 * bs, y: by + 440 * bs, side: 'B' });
-            return out;
+          var k = camAt(t), lp = k.lobePt;
+          if (t < 5) return [{ id: 'c', text: 'cortex', x: k.pt(X.spot.cortex)[0], y: k.pt(X.spot.cortex)[1], side: 'T' }, { id: 'm', text: 'medulla', x: k.pt(X.pyr[1].glob(0, X.pyr[1].depth * .42))[0], y: k.pt(X.pyr[1].glob(0, X.pyr[1].depth * .42))[1], side: 'B' },
+                             { id: 'p', text: 'pelvis', x: k.pt(X.spot.pelvisSide)[0], y: k.pt(X.spot.pelvisSide)[1], side: 'R' }, { id: 'u', text: 'ureter', x: k.pt(X.spot.ureter)[0], y: k.pt(X.spot.ureter)[1], side: 'B' }];
+          if (t < 9) return [];
+          function at(id, text, p, side) { return { id: id, text: text, x: p[0], y: p[1], side: side }; }
+          var out = [at('bc', 'cortex', lp(Lb.H0 + 6, -30), 'L'), at('bm', 'medulla', lp(Lb.H0 * .42, Lb.DP * .55), 'L')];
+          if (t >= 10 && t < 16) {
+            out.push(at('gl', 'glomerulus', lp(n.gx, n.gy - 4), 'T'));
+            if (t >= 11.4) out.push(at('lo', 'loop of the tubule', lp(Lb.cx(n.gx + n.side * 7.6, n.depth), n.depth + 1.5), 'R'));
+            if (t >= 13.2) out.push(at('du', 'collecting duct', lp(Lb.cx(n.ray, Lb.DP * .4), Lb.DP * .4), 'R'));
           }
-          /* step 4: the whole kidney again, its cortex full of glomeruli */
-          if (t >= 17.6) {
-            /* the glomeruli named from one on the cortex's left side, by a line straight down that crosses no other named part */
-            var G = (gloms() || []).filter(function (q) { return q[1] > 150 && q[1] < 250; }), g0 = G.reduce(function (b, q) { return !b || q[0] < b[0] ? q : b; }, null);
-            var L4 = [{ id: 'c4', text: 'cortex', x: x0 + 178 * s0, y: y0 + 60 * s0, side: 'T' }, { id: 'm4', text: 'medulla', x: x0 + 88 * s0, y: y0 + 88 * s0, side: 'T' }];
-            if (g0 && t >= 18.4) L4.push({ id: 'g4', text: 'glomeruli: one for each nephron', x: x0 + g0[0] * s0, y: y0 + g0[1] * s0, side: 'B' });
-            return L4; }
-          return [];
+          if (t >= 16.4) { var g = Lb.neph.reduce(function (b, m) { return !b || m.gy < b.gy || (m.gy === b.gy && m.gx > b.gx) ? m : b; }, null);
+            out.push(at('g4', 'glomeruli: one for each nephron', lp(g.gx, g.gy - 4), 'T')); }
+          return out;
         },
         read: function (t, pill) { pill('n', t < 10 ? 'in the cortex and the medulla' : t < 16 ? 'each starts in the cortex' : 'about 1 000 000 in each kidney', t >= 16 ? 'warm' : 'cool'); }
       });

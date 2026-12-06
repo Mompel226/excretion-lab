@@ -10,7 +10,7 @@
    ExArt.panel, ExArt.callout   a magnified view in the corner of a picture, joined by a dashed line to its place
    ExArt.liverCell, ExArt.bodyCell, ExArt.poreMembrane, ExArt.channel   a liver cell under its blood space, a body cell, a membrane
                   with pores and a channel of liquid, each drawn with its structure (5 Dec 2026)
-   ExArt.nephron   the lab's ONE nephron;  ExArt.glomeruli(ks)   points for many glomeruli in the kidney section's cortex
+   ExArt.nephron   the lab's ONE nephron (the kidney itself, and its lobe of nephrons: js/ex-kidney.js)
    Particles come from js/ex-parts.js, the drawing kit from js/ex-draw.js.
    ============================================================ */
 (function (global) {
@@ -326,25 +326,6 @@
     }
   }
 
-  /* ======================================================================= many nephrons in the kidney section */
-  /* points in the cortex of the kidney section (js/ex-svgart.js 'kidney-section'), one for the glomerulus of each of a few of its
-     nephrons: inside the section's own cortex shape and outside its pyramids and pelvis, a few units from any edge, placed once (the
-     same in station 5's animation, step 4, and in its picture's Nephrons button). ks: the loaded section; null until it has loaded */
-  function glomeruli(ks) {
-    if (!ks || !ks.ok) return null;
-    if (ks.__glom) return ks.__glom;
-    var hc = document.createElement('canvas').getContext('2d'), inside = function (fills, x, y) {
-      return ks.shapes.some(function (sh) { return fills.indexOf(sh.fill) >= 0 && hc.isPointInPath(sh.path, x, y); });
-    };
-    var COR = ['#dda198'], MED = ['#f0d5cd', '#ffffff', '#333333'], PEL = ['#fdc270', '#d79641', '#b97625'];
-    var r = (function (q) { return function () { q = (q * 16807) % 2147483647; return (q % 100000) / 100000; }; })(13), out = [];
-    for (var gx = 4; gx < ks.w; gx += 7) for (var gy = 4; gy < ks.h; gy += 7) {
-      var x = gx + (r() - .5) * 5, y = gy + (r() - .5) * 5;
-      if (inside(COR, x, y) && !inside(MED, x, y) && !inside(PEL, x, y) && inside(COR, x + 4, y) && inside(COR, x - 4, y) && inside(COR, x, y + 4) && inside(COR, x, y - 4)) out.push([x, y]);
-    }
-    return (ks.__glom = out);
-  }
-
   /* ======================================================================= one nephron, in its true shape */
   /* ONE drawing of a nephron for the whole lab (6 Dec 2026; Daniel: "invest more time to make sure that the nephron drawing is good";
      the two drawings it replaced, Servier's, coloured some vessels red and others pale pink, with no rule a pupil could read). Its
@@ -575,5 +556,5 @@
 
 
   global.ExArt = { Body: Body, onBody: onBody, R: R, EXTRA: EXTRA, spark: spark, panel: panel, callout: callout, scatter: scatter, TISSUE: TISSUE,
-    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff, nephron: nephron, glomeruli: glomeruli };
+    liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff, nephron: nephron };
 })(window);

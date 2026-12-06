@@ -58,8 +58,9 @@ osmosis and active transport in the [Membrane Lab](https://nlcsbiology.com/membr
 <br>
 
 **Real pictures.** The body is one real human body, measured by medical scanners and published as BodyParts3D, and so are the
-3D kidneys, ureters, bladder and vessels. The kidney cut lengthways is a real lamb's kidney. The drawings of the kidney and the
-dialysis machine are Servier Medical Art's. The nephron is drawn for this lab, one drawing in every station, with one rule for
+3D kidneys, ureters, bladder and vessels. The kidney cut lengthways is a real lamb's kidney, and beside it a drawing of a
+kidney made for this lab in that kidney's own outline, which moves into one part of it to show where the nephrons are. Two real
+micrographs show the cortex and the medulla under a microscope. The drawing of the dialysis machine is Servier Medical Art's. The nephron is drawn for this lab, one drawing in every station, with one rule for
 its colours: blood is red in the arterioles and the capillaries, and blue only in the vein. The particles are drawn for this lab, so that one substance always
 looks the same: urea a pink diamond, glucose an amber ring, ions small silver dots, an amino acid a green bead whose pink knob is
 its amino group (a protein, a chain of them, keeps every knob: only deamination takes one off). What is drawn for the lab is drawn
