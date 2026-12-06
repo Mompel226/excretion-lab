@@ -597,22 +597,9 @@
       /* Since 6 Dec 2026 the window opens on the lab's ONE nephron (js/ex-art.js `nephron`, wider than tall), not on Servier's block of
          nephrons (Daniel: "extremely simple, very badly done ... some arteries red while others are pink") */
       var ZW = { x: 109, y: 4, w: 72, h: 56.4 };
-      /* step 4: many glomeruli in the cortex of the whole kidney (only a few of a million), each a point inside the section's own
-         cortex shapes and outside its pyramids and pelvis (station 5's parts), placed once */
-      var GLOM = null;
-      function gloms() {
-        if (GLOM || !ks.ok) return GLOM;
-        var hc = document.createElement('canvas').getContext('2d'), inside = function (fills, x, y) {
-          return ks.shapes.some(function (sh) { return fills.indexOf(sh.fill) >= 0 && hc.isPointInPath(sh.path, x, y); });
-        };
-        var COR = ['#dda198'], MED = ['#f0d5cd', '#ffffff', '#333333'], PEL = ['#fdc270', '#d79641', '#b97625'];
-        var r = (function (q) { return function () { q = (q * 16807) % 2147483647; return (q % 100000) / 100000; }; })(13), out = [];
-        for (var gx = 4; gx < ks.w; gx += 7) for (var gy = 4; gy < ks.h; gy += 7) {
-          var x = gx + (r() - .5) * 5, y = gy + (r() - .5) * 5;
-          if (inside(COR, x, y) && !inside(MED, x, y) && !inside(PEL, x, y) && inside(COR, x + 4, y) && inside(COR, x - 4, y) && inside(COR, x, y + 4) && inside(COR, x, y - 4)) out.push([x, y]);
-        }
-        return (GLOM = out);
-      }
+      /* step 4: many glomeruli in the cortex of the whole kidney (only a few of a million): js/ex-art.js `glomeruli`, shared with the
+         picture's Nephrons button */
+      function gloms() { return A.glomeruli(ks); }
       return clocks({
         W: W, H: H,
         /* the picture keeps its height in a wide column: it widens, so the drawings, centred, are never cut (the look of 4 Dec 2026) */
@@ -706,7 +693,7 @@
      the ions of the ascending limb go into the medulla's tissue, between the two limbs. */
   L.add('nephparts', Film({
     title: 'The parts of a nephron',
-    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. A blood capillary runs beside the whole tubule and beside the collecting duct, then leaves as a vein. Step by step: filtration at the glomerulus; in the proximal convoluted tubule all of the glucose and amino acids, most of the water and some of the ions are reabsorbed, and a window shows the microvilli and mitochondria of its cells; in the loop of Henle ions are moved out of the ascending limb into the medulla, then water leaves the descending limb; in the distal convoluted tubule a few more ions and a little more water are reabsorbed; in the collecting duct water leaves by osmosis into the blood, and urine remains.',
+    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. Blood capillaries surround the tubule: one on each side of it, joined across it, down round the loop of Henle and beside the collecting duct; they join one vein. Step by step: filtration at the glomerulus; in the proximal convoluted tubule all of the glucose and amino acids, most of the water and some of the ions are reabsorbed, and a window shows the microvilli and mitochondria of its cells; in the loop of Henle ions are moved out of the ascending limb into the medulla, then water leaves the descending limb; in the distal convoluted tubule a few more ions and a little more water are reabsorbed; in the collecting duct water leaves by osmosis into the blood, and urine remains.',
     credit: 'Drawn for this lab, after the nephron of Servier Medical Art (CC BY 4.0) and Dr Mompel’s Topic 13 summary. One nephron of about a million; its parts are drawn far shorter and wider than they are.',
     keyLeft: true,
     key: [['rbcD', 'red blood cell', [1]], ['protein', 'protein', [1]], ['gluH', 'glucose', [1, 2]], ['amino', 'amino acid', [1, 2]], ['ureaD', 'urea', [1, 2, 3, 4, 5]], ['ionS', 'ions (only a few drawn)', [1, 2, 3, 4, 5]], ['h2o', 'water molecule', [1, 2, 3, 4, 5]]],
@@ -1064,10 +1051,11 @@
             D.cellWall(c, BOT, function (f, q) { return thW(q); }, 15, WALLC);
             /* the blood vessels, drawn as one network: the efferent arteriole and the capillary (red where it leaves the glomerulus,
                darker by the end, then down to the renal vein), the afferent arteriole, and the knot of the glomerulus */
-            /* ONE rule for the blood's colour, the same as in "The parts of a nephron": red in the arterioles and in the capillary, blue only
-               in the vein, the change at the turn (Daniel, 6 Dec 2026: the colours were confusing; the capillary went from red through
-               purple to blue along its whole length) */
-            var gB = c.createLinearGradient(N.veinX - 78, 0, N.veinX - 26, 0); gB.addColorStop(0, VESC.fill); gB.addColorStop(1, '#4F74C8');
+            /* the blood's colour as in the lab's nephron drawing (js/ex-art.js `nephron`): red in the arterioles, blue in the vein, and in
+               the capillary a gradual change from red to blue along its length, as the blood gives oxygen to the tubule's cells. (For a
+               few hours on 6 Dec 2026 it was red to the turn and blue only after it, my own rule, not Daniel's; he approved the gradual
+               change with the new nephron drawing the same evening: "Yes, build it") */
+            var gB = c.createLinearGradient(N.tubeX0 + 10, 0, N.veinX - 24, 0); gB.addColorStop(0, '#D8473E'); gB.addColorStop(1, '#4F74C8');
             KNOT.forEach(function (ln) { D.vessels(c, [{ ln: ln, w: 10 }], VESC); });
             D.vessels(c, [{ ln: EFF, w: effW, fill: gB }, { ln: AFF, w: affW }].concat(STUB.map(function (ln) { return { ln: ln, w: 10, rim: false }; })), VESC);
             /* the blood. In the afferent arteriole: red cells along one side and, in step 1, a few of the glucose, urea and ions the

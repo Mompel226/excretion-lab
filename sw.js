@@ -29,14 +29,21 @@
    unrecoverable failure impossible, and it is worth paying.
    ---------------------------------------------------------------------------
 
+   A NEW VERSION TAKES OVER AT ONCE (6 Dec 2026, Daniel's "Yes, all 14 labs"). A new worker used to wait until every tab of its
+   lab was closed, and nothing sent it SKIP_WAITING. Until then the OLD worker answered, with the OLD picture hashes, so a picture
+   changed under the same file name stayed the old one: Daniel saw the Excretion Lab's old kidney drawing after its push and
+   concluded nothing had changed. Now a worker that has installed completely skips waiting, and on activating takes the lab's open
+   pages (clients.claim). That is safe here: the document is network-first, the stamped code and the pictures are keyed to their own
+   version, and an open page that later asks for something gets the same answer it would get with no worker at all, the network's.
+
    Cache names are prefixed with the lab, because every lab — and the hubs, and the other
    sites — share the origin nlcsbiology.com and therefore share one CacheStorage.
    ============================================================ */
 const LAB        = 'excretion-lab';
-const VERSION    = '1796528211';
+const VERSION    = '1796536946';
 const SHELL      = LAB + '-shell-v' + VERSION;
 const MEDIA      = LAB + '-media';
-const PRECACHE   = ["./css/app.css?v=1796528211","./css/excretion.css?v=1796528211","./js/config.js?v=1796528211","./js/data/glossary.js?v=1796528211","./js/data/glossary-tr.js?v=1796528211","./js/data/syllabus.js?v=1796528211","./js/data/stations.js?v=1796528211","./js/data/photos.js?v=1796528211","./js/terms.js?v=1796528211","./js/say.js?v=1796528211","./js/marking.js?v=1796528211","./js/sync.js?v=1796528211","./js/signin.js?v=1796528211","./js/homework.js?v=1796528211","./js/engine.js?v=1796528211","./js/syllabus.js?v=1796528211","./js/widgets.js?v=1796528211","./js/learn.js?v=1796528211","./js/w-common.js?v=1796528211","./js/engine-ext.js?v=1796528211","./js/plate.js?v=1796528211","./js/ex-draw.js?v=1796528211","./js/w-kit.js?v=1796528211","./js/ex-art.js?v=1796528211","./js/ex-stage.js?v=1796528211","./js/ex-parts.js?v=1796528211","./js/ex-svgart.js?v=1796528211","./js/ex-films.js?v=1796528211","./js/views/ex-views.js?v=1796528211","./js/picbuttons.js?v=1796528211","./js/extras.js?v=1796528211","./js/app.js?v=1796528211","./js/glossary-lang.js?v=1796528211","./js/data/mywords-ids.js?v=1796528211","./js/mywords.js?v=1796528211"];      /* every stamped .js and .css, taken from the HTML the build just stamped */
+const PRECACHE   = ["./css/app.css?v=1796536946","./css/excretion.css?v=1796536946","./js/config.js?v=1796536946","./js/data/glossary.js?v=1796536946","./js/data/glossary-tr.js?v=1796536946","./js/data/syllabus.js?v=1796536946","./js/data/stations.js?v=1796536946","./js/data/photos.js?v=1796536946","./js/terms.js?v=1796536946","./js/say.js?v=1796536946","./js/marking.js?v=1796536946","./js/sync.js?v=1796536946","./js/signin.js?v=1796536946","./js/homework.js?v=1796536946","./js/engine.js?v=1796536946","./js/syllabus.js?v=1796536946","./js/widgets.js?v=1796536946","./js/learn.js?v=1796536946","./js/w-common.js?v=1796536946","./js/engine-ext.js?v=1796536946","./js/plate.js?v=1796536946","./js/ex-draw.js?v=1796536946","./js/w-kit.js?v=1796536946","./js/ex-art.js?v=1796536946","./js/ex-stage.js?v=1796536946","./js/ex-parts.js?v=1796536946","./js/ex-svgart.js?v=1796536946","./js/ex-films.js?v=1796536946","./js/views/ex-views.js?v=1796536946","./js/picbuttons.js?v=1796536946","./js/extras.js?v=1796536946","./js/app.js?v=1796536946","./js/glossary-lang.js?v=1796536946","./js/data/mywords-ids.js?v=1796536946","./js/mywords.js?v=1796536946"];      /* every stamped .js and .css, taken from the HTML the build just stamped */
 const MEDIA_REV  = {"3d/uri.bin":"24b456ee","photos/body-airways.webp":"4cbe7066","photos/body-base.webp":"f11e7cdd","photos/body-bigart.webp":"fbdbe3a3","photos/body-bladder.webp":"2717e63b","photos/body-colon.webp":"59274596","photos/body-ex-900.jpg":"8db23d60","photos/body-ex-900.webp":"40e79f22","photos/body-gut.webp":"ceb94222","photos/body-heart.webp":"bd7fdd98","photos/body-kidneys.webp":"5d7ccbd6","photos/body-liver.webp":"e4c5f920","photos/body-lungs.webp":"971b0d43","photos/body-pulmA.webp":"47ef27ad","photos/body-pulmV.webp":"0fa8bd78","photos/body-renal.webp":"8bb87105","photos/body-renalV.webp":"f3bc5e6b","photos/body-stomach.webp":"01070cd8","photos/body-ureters.webp":"467d6430","photos/body-urethra.webp":"96258af8","photos/body-vc.webp":"dd7f08ce","photos/kidney-cut-1400.jpg":"5787ecef","photos/kidney-cut-1400.webp":"9498f180","photos/kidney-cut-900.jpg":"42580fd3","photos/kidney-cut-900.webp":"1a6bbbc8","photos/sv-corpuscle.svg":"3ca31d2c","photos/sv-dialysis.svg":"e62a457f","photos/sv-filter.svg":"afe801cc","photos/sv-kidney-section.svg":"914068cb","photos/sv-kidneys-vessels.svg":"6b219b2f","photos/sv-nephron.svg":"9f628fbe","photos/sv-urinary-tract.svg":"4520bd8f","photos/uri-front-900.jpg":"9f2e3c46","photos/uri-front-900.webp":"c523480a","say/allele-us.mp3":"79a913db","say/asexual-us.mp3":"2cfab9c7","say/centromere-en.mp3":"db01bfbf","say/chromosome-us.mp3":"126cbe50","say/cytoplasm-us.mp3":"b0648d34","say/dehydrogenation-en.mp3":"da5a3556","say/dominant-us.mp3":"6f70ba82","say/endocytosis-uk.mp3":"c3b0244e","say/exocytosis-en.mp3":"31ba189c","say/fertilisation-us.mp3":"194f4bf1","say/gamete-us.mp3":"63bdb289","say/gene-en.mp3":"c67abb88","say/genome-us.mp3":"f077cb06","say/genotype-us.mp3":"b92e36d0","say/haploid-en.mp3":"685dac2b","say/homozygous-us.mp3":"090ce183","say/inheritance-us.mp3":"5a119219","say/kinase-uk.mp3":"27b905a7","say/lactate-uk.mp3":"f65cafd5","say/lysosome-uk.mp3":"6cb1df99","say/meiosis-us.mp3":"8d9cc0af","say/mitosis-en.mp3":"e155475e","say/nucleolus-uk.mp3":"ecbd3966","say/nucleotide-us.mp3":"7d0f1f90","say/nucleus-us.mp3":"d5fd312a","say/phenotype-us.mp3":"3ba22368","say/phospholipid-en.mp3":"bdc5e900","say/recessive-uk.mp3":"de9ef162","say/ribosome-en.mp3":"41fc0538","say/zygote-us.mp3":"0b7b5be6"};     /* 'photos/x.jpg' -> a short hash of its bytes */
 const DOC_TIMEOUT = 3000;
 
@@ -62,6 +69,8 @@ self.addEventListener('install', event => {
       await caches.delete(SHELL);
       throw new Error('cached index is v' + (m && m[1]) + ' but this worker is v' + VERSION);
     }
+    /* complete and consistent: take over now, not when every tab of the lab has closed (the header) */
+    await self.skipWaiting();
   })());
 });
 
@@ -78,6 +87,8 @@ self.addEventListener('activate', event => {
       const rel = u.pathname.split('/assets/')[1];
       if (rel && !want.has(rel + u.search)) await media.delete(req);
     }
+    /* the lab's open pages are this worker's from now on: their next picture comes with this build's hashes */
+    await self.clients.claim();
     /* clients.matchAll is scoped to the ORIGIN, not to this worker: every lab lives on
        nlcsbiology.com, so an unfiltered broadcast would pop a "newer version" banner in
        ANOTHER lab's tab, whose Reload button would then do nothing for ever. */

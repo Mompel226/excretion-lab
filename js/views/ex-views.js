@@ -356,6 +356,12 @@
     var W = 600, H = 560, t = 0, cur = null, art = SA.load('kidney-section'), NP = A.nephron();
     /* the part of the section that the Nephrons picture magnifies (the same window as the station's animation) */
     var ZW = { x: 109, y: 4, w: 72, h: 56.4 };
+    /* Nephrons zooms: the drawing grows from its place into its window, and the window opens on the lab's ONE nephron (the
+       animation's own way, the same window); any other button zooms back out (Daniel, 6 Dec 2026: "an animation [that] actually goes
+       into the diagram ..., zooms in, and shows you exactly where the nephrons are"). On the way in the cortex fills with dots, one
+       for the glomerulus of each of a few of its nephrons (ExArt.glomeruli, as in the animation's step 4): many nephrons, not one.
+       zk: 0 the kidney, 1 the nephron; ZT: where it is going. With reduced motion, or in a still capture, it is there at once */
+    var zk = 0, ZT = 0, ZDUR = 3.6;
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
     var PH = { cortex: [.06, .52], medulla: [.28, .52], pelvis: [.50, .52] };
@@ -372,41 +378,75 @@
       LAY.inset = { x: 22, y: 276, s: si, w: 208 * si + 14, h: 322 * si + 14 };   /* in the nephron's own units */
     }
     var scene = {
-      W: W, H: H, tick: function (dt) { t += dt; },
+      W: W, H: H,
+      tick: function (dt) {
+        t += dt;
+        if (zk !== ZT) { zk = ZT > zk ? Math.min(ZT, zk + dt / ZDUR) : Math.max(ZT, zk - dt / ZDUR); if (zk === ZT && V) V.names(); }
+      },
       fit: function (a) { W = a ? Math.max(480, Math.round(H * a)) : 600; scene.W = W; },
       draw: function (c) {
         layout();
+        var e = ease(zk);
         sc(c, W, H, '#16283A', '#0E1D2E', function () {
-          if (cur === 'nephrons') {
-            var N = LAY.neph, I = LAY.inset;
-            c.save(); D.rr(c, N.x, N.y, NP.W * N.s, NP.H * N.s, 12); c.clip(); c.translate(N.x, N.y); c.scale(N.s, N.s);
-            NP.ground(c, 0, NP.W, .35); NP.body(c, {});
-            if (art.ok) {
-              D.rr(c, I.x, I.y, I.w, I.h, 8); c.fillStyle = '#FFFFFF'; c.fill();
-              art.draw(c, I.x + 7, I.y + 7, I.s, 1);
-              c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
-              c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
-            }
+          var Q = LAY.photo, R = LAY.art, N = LAY.neph, I = LAY.inset;
+          /* first the photograph fades and the white card fills the frame (a fade, never a sweep: tools/motion-quality.mjs); then the
+             drawing grows into its window: its scale evenly (geometric), its middle to the frame's middle; at 1 the window IS the frame */
+          var pa = 1 - seg(e, 0, .22), z = seg(e, .14, 1);
+          if (pa > .01) {
+            c.save(); c.globalAlpha *= pa; D.rr(c, Q.x, Q.y, Q.w, Q.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(Q.x, Q.y, Q.w, Q.h);
+            if (img.ok) { var s = Math.min(Q.w / img.naturalWidth, Q.h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; Q.ix = Q.x + (Q.w - iw) / 2; Q.iy = Q.y + (Q.h - ih) / 2; Q.iw = iw; Q.ih = ih; c.drawImage(img, Q.ix, Q.iy, iw, ih); }
             c.restore();
+          }
+          var nw = NP.W * N.s, nh = NP.H * N.s;
+          if (e <= 0 || z < 1) { c.save(); D.rr(c, R.x - 6, Q.y, W - R.x - 8, Q.h, 10); c.fillStyle = '#FFFFFF'; c.fill(); c.restore(); }
+          if (e <= 0) {
+            art.draw(c, R.x, R.y, R.s, 1);
+            if (cur && KIDNEY[cur]) { art.dim(c, R.x, R.y, R.s, KIDNEY[cur], .62, '255,255,255'); art.part(c, R.x, R.y, R.s, KIDNEY[cur], '245,166,35', .7); }
             return;
           }
-          var Q = LAY.photo;
-          c.save(); D.rr(c, Q.x, Q.y, Q.w, Q.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(Q.x, Q.y, Q.w, Q.h);
-          if (img.ok) { var s = Math.min(Q.w / img.naturalWidth, Q.h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; Q.ix = Q.x + (Q.w - iw) / 2; Q.iy = Q.y + (Q.h - ih) / 2; Q.iw = iw; Q.ih = ih; c.drawImage(img, Q.ix, Q.iy, iw, ih); }
+          var sE = nw / ZW.w, sz = R.s * Math.pow(sE / R.s, z);
+          var cx = lerp(R.x + (ZW.x + ZW.w / 2) * R.s, N.x + nw / 2, z), cy = lerp(R.y + (ZW.y + ZW.h / 2) * R.s, N.y + nh / 2, z);
+          var ox = cx - (ZW.x + ZW.w / 2) * sz, oy = cy - (ZW.y + ZW.h / 2) * sz;
+          var ka = seg(e, 0, .22) * (1 - seg(z, .86, 1));   /* the card goes as the nephron covers it: no white edge round it */
+          c.save(); D.rr(c, N.x, N.y, nw, nh, 12); c.clip();
+          if (ka > .01) { c.fillStyle = 'rgba(255,255,255,' + ka.toFixed(3) + ')'; c.fillRect(N.x, N.y, nw, nh); }
+          if (art.ok) {
+            art.draw(c, ox, oy, sz, 1);
+            var G = A.glomeruli(art), ga = seg(e, .03, .16) * (1 - seg(z, .5, .72));
+            if (G && ga > .01) { c.save(); c.globalAlpha *= ga; c.fillStyle = '#C8455A'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8;
+              G.forEach(function (q) { c.beginPath(); c.arc(ox + q[0] * sz, oy + q[1] * sz, 2.2, 0, TAU); c.fill(); c.stroke(); }); c.restore(); }
+          }
+          /* the window opens on the nephron */
+          var wx = ox + ZW.x * sz, wy = oy + ZW.y * sz, ww = ZW.w * sz, wh = ZW.h * sz, ba = seg(z, .42, .78);
+          if (ba > .01) {
+            c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); c.globalAlpha *= ba; D.ground(c, wx, wy, ww, wh, '#16283A', '#0E1D2E');
+            c.translate(wx, wy); c.scale(ww / NP.W, ww / NP.W); NP.ground(c, 0, NP.W, .35, z >= 1); NP.body(c, {}); c.restore();
+          }
+          var wa = 1 - seg(z, .8, .96);
+          if (wa > .01) { c.save(); c.globalAlpha *= wa; c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(wx, wy, ww, wh); c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(wx, wy, ww, wh); c.restore(); }
+          /* then the small kidney in the corner keeps the window's place, its cortex dotted: one dot for each of a few nephrons */
+          var ia = seg(z, .84, 1);
+          if (ia > .01 && art.ok) {
+            c.save(); c.globalAlpha *= ia; c.translate(N.x, N.y); c.scale(N.s, N.s);
+            D.rr(c, I.x, I.y, I.w, I.h, 8); c.fillStyle = '#FFFFFF'; c.fill();
+            art.draw(c, I.x + 7, I.y + 7, I.s, 1);
+            var Gi = A.glomeruli(art);
+            if (Gi) { c.fillStyle = '#C8455A'; Gi.forEach(function (q) { c.beginPath(); c.arc(I.x + 7 + q[0] * I.s, I.y + 7 + q[1] * I.s, 1.5, 0, TAU); c.fill(); }); }
+            c.strokeStyle = 'rgba(14,29,46,.9)'; c.lineWidth = 3; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
+            c.strokeStyle = '#F2B544'; c.lineWidth = 1.6; c.strokeRect(I.x + 7 + ZW.x * I.s, I.y + 7 + ZW.y * I.s, ZW.w * I.s, ZW.h * I.s);
+            c.restore();
+          }
           c.restore();
-          var R = LAY.art;
-          c.save(); D.rr(c, R.x - 6, LAY.photo.y, W - R.x - 8, LAY.photo.h, 10); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
-          art.draw(c, R.x, R.y, R.s, 1);
-          if (cur && KIDNEY[cur]) { art.dim(c, R.x, R.y, R.s, KIDNEY[cur], .62, '255,255,255'); art.part(c, R.x, R.y, R.s, KIDNEY[cur], '245,166,35', .7); }
         });
       },
       labels: function () {
         var L = [], Q = LAY.photo, R = LAY.art;
-        if (cur === 'nephrons') {
+        if (zk !== ZT) return L;   /* no names while it zooms: they come when it stops */
+        if (zk >= 1) {
           var N = LAY.neph, I = LAY.inset; if (!N) return L;
           var at = function (id, text, x, y, side) { L.push({ id: id, text: text, x: N.x + x * N.s, y: N.y + y * N.s, side: side }); };
           at('ng', 'glomerulus', 71, 96, 'T'); at('nt', 'tubule', 296, 66, 'T');
-          at('nk', 'this part of the kidney, magnified', I.x + I.w / 2, I.y + I.h, 'B'); at('nl', 'loop of the tubule', NP.at(NP.U.bend, 0)[0], NP.at(NP.U.bend, 0)[1], 'B'); at('nd', 'collecting duct', 536, 446, 'B');
+          at('nk', 'each dot is one nephron', I.x + I.w / 2, I.y + I.h, 'B'); at('nl', 'loop of the tubule', NP.at(NP.U.bend, 0)[0], NP.at(NP.U.bend, 0)[1], 'B'); at('nd', 'collecting duct', 536, 446, 'B');
           return L;
         }
         if (!Q || Q.iw == null) return L;
@@ -432,7 +472,10 @@
       buttons: [['cortex', 'Cortex'], ['medulla', 'Medulla'], ['pelvis', 'Pelvis'], ['nephrons', 'Nephrons']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     SA.on(function () { if (V) { V.names(); V.paint(); } });
-    function sync() { pressAll(V, ['cortex', 'medulla', 'pelvis', 'nephrons'], cur); V.names(); V.paint(); }
+    function sync() {
+      ZT = cur === 'nephrons' ? 1 : 0; if (V.isStill() || global.__rsFreeze) zk = ZT;
+      pressAll(V, ['cortex', 'medulla', 'pelvis', 'nephrons'], cur); V.names(); V.paint();
+    }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'A real lamb’s kidney cut lengthways, and a drawing of a kidney cut the same way',
       credit: 'Photograph: Jurfeld, Kidney of lamb 6, Wikimedia Commons, CC BY 4.0, cropped. ' + SERVIER,
@@ -458,7 +501,7 @@
           /* the part pressed stays clear and the rest is veiled */
           if (cur === 'glom') NP.spot(c, [{ circle: [NP.G.cx - 3, NP.G.cy, 31] }]);
           else if (cur === 'capsule') NP.spot(c, [{ pts: NP.CAPS.pts, w: 7 }]);
-          else if (cur === 'vessels') NP.spot(c, [{ pts: NP.AFF.pts, w: 11 }, { pts: NP.EFF.pts, w: 7 }, { pts: NP.CAPL.pts, w: 6.5 }, { pts: NP.VR.pts, w: 6.5 }, { pts: NP.VEIN.pts, w: 7 }].concat(NP.KNOT.map(function (ln) { return { pts: ln.pts, w: 5.5 }; })));
+          else if (cur === 'vessels') NP.spot(c, [{ pts: NP.AFF.pts, w: 11 }, { pts: NP.VEIN.pts, w: 8 }].concat(NP.NETL.map(function (ln) { return { pts: ln.pts, w: 5 }; })).concat(NP.KNOT.map(function (ln) { return { pts: ln.pts, w: 5.5 }; })));
           else if (TUBE_PART[cur]) NP.spot(c, [{ pts: NP.TUBE.part(TUBE_PART[cur][0], TUBE_PART[cur][1]).pts, w: cur === 'loop' ? 12.5 : 16 }]);
           c.restore();
         });
@@ -473,13 +516,15 @@
         if (!cur || cur === 'loop') lab('l', 'loop of Henle', bend[0], bend[1], 'B');
         if (!cur || cur === 'dct') lab('dc', 'distal convoluted tubule', 455, 154, 'T');
         if (!cur || cur === 'duct') lab('d', 'collecting duct', 536, 446, 'B');
-        /* each vessel named where a line reaches it and crosses nothing: the arteriole from above, the capillary under the first bend
-           of the tubule from below, the vein where it leaves at the right */
-        if (cur === 'vessels') { lab('a', 'from the renal artery', 30, 60, 'T'); lab('k', 'blood capillary', 240, 172, 'B'); lab('v', 'to the renal vein', 592, 237, 'T'); }
+        /* each vessel named where a line reaches it and crosses nothing: the arteriole from above, the capillaries under the first
+           bend of the tubule from below, the vein on the side away from the picture's i: it runs up the picture's right edge, and the i
+           stands at the foot of a picture whose names lie on it (a laptop) but at its top corner when the names stand in bands (a phone;
+           css/excretion.css .pinfo). Named from below on a laptop the i covered the name; from above on a phone it covered the pin */
+        if (cur === 'vessels') { lab('a', 'from the renal artery', 30, 60, 'T'); lab('k', 'blood capillaries', 240, 172, 'B'); var up = V && V.el.classList.contains('is-inpic'), vq = NP.VEIN.at(NP.VEIN.near([NP.NET.VX, up ? 62 : 226])); lab('v', 'to the renal vein', vq[0], vq[1], up ? 'T' : 'B'); }
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the proximal convoluted tubule, the loop of Henle, the distal convoluted tubule, the collecting duct, and the capillary beside them.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the proximal convoluted tubule, the loop of Henle, the distal convoluted tubule, the collecting duct, and the capillaries round them.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['glom', 'Glomerulus'], ['capsule', 'Capsule'], ['pct', 'Proximal tubule'], ['loop', 'Loop of Henle'], ['dct', 'Distal tubule'], ['duct', 'Collecting duct'], ['vessels', 'Blood vessels']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     function sync() { pressAll(V, ['glom', 'capsule', 'pct', 'loop', 'dct', 'duct', 'vessels'], cur); V.names(); V.paint(); }
