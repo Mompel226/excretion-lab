@@ -689,10 +689,16 @@
      between the two micrographs */
   var PHOTO = { src: 'assets/photos/kidney-cut-900.jpg' };
   /* each micrograph: its file, the middle and width of the part shown (the file's own pixels, 900 x 1209), its rings [x, y, r] and
-     the ring each name points at (measured on the files, 9 Dec 2026) */
+     the ring each name points at (measured on the files, 9 Dec 2026). Each ring stands well outside what it rings (Daniel, 9 Dec
+     2026: "the circle just lands on literally the Bowman capsule, so you can actually not see the Bowman capsule"): round a
+     glomerulus, outside its capsule; round a tubule, outside its wall. glom: the first glomerulus's middle and its capsule's outer
+     edge (r); caps, space: a point on its capsule's wall and one in the space inside it (the white crescent); tube: the first
+     tubule's middle and its wall's outer edge (ro) */
   var MIC = {
-    cortex: { src: 'assets/photos/mic-cortex-900.jpg', title: 'Cortex: micrograph', c: [470, 360], w: 620, ring: [[443, 245, 66], [683, 462, 66]] },
-    medulla: { src: 'assets/photos/mic-medulla-900.jpg', title: 'Medulla: micrograph', c: [420, 640], w: 620, ring: [[240, 632, 48], [515, 640, 40]] } };
+    cortex: { src: 'assets/photos/mic-cortex-900.jpg', title: 'Cortex: micrograph', c: [470, 360], w: 620, ring: [[443, 245, 88], [683, 462, 86]],
+      glom: { c: [443, 244], r: 58 }, caps: [380, 236], space: [392, 262] },
+    medulla: { src: 'assets/photos/mic-medulla-900.jpg', title: 'Medulla: micrograph', c: [420, 640], w: 620, ring: [[240, 632, 62], [515, 640, 54]],
+      tube: { c: [240, 632], ro: 46 } } };
   Views.add('kidcut', function (spec, ctx) {
     var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME, NP = A.nephron(), Lb = X.lobe;
     /* zk: 0 the whole kidney, 1 the lobe, 2 the one nephron with the micrographs; ZT: where it is going. At the lobe it holds for
@@ -701,6 +707,7 @@
        how many nephrons a kidney has named (PH1); then one nephron lit, its parts named (PH2); then the move on into it. With reduced
        motion, or in a still capture, it is there at once */
     var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 4.2, HOLD = 10.4, hold = 0, PH1 = [.5, 5], LIT = [5, 5.8], PH2 = [5.8, HOLD - .4];
+    var t2 = 0, CYC = 22;   /* t2: seconds since the micrographs stood; CYC: one round of their explanation (micAnim) */
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
     Object.keys(MIC).forEach(function (id) { var m = MIC[id]; m.img = new Image(); m.img.onload = function () { m.img.ok = true; if (V) V.paint(); }; m.img.src = m.src; });
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
@@ -783,6 +790,56 @@
       c.beginPath(); c.arc(gp[0], gp[1], r * .62, 0, TAU); c.fillStyle = '#C8372E'; c.fill();
       c.restore();
     }
+    /* the real glomerulus's capsule and the space inside it, named on the cortex's micrograph (Daniel, 9 Dec 2026: "label the space
+       and the Bowman capsule that surrounds the glomerulus"), on dark tags under it, each line to its own place */
+    function capTags(c) {
+      var m = MIC.cortex, cp = micPt('cortex', m.caps), sp = micPt('cortex', m.space), fs = A.wayFs(c);
+      leftTag(c, 'Bowman’s capsule', cp, 0, capA); leftTag(c, 'space inside the capsule', sp, fs * 1.9, capA);
+    }
+    var capA = 1;   /* the capsule's tags step aside while the drawn glomerulus lies over the real one (micAnim) */
+    /* a tag under the cortex's first ring, at the micrograph's left edge (dy: how far below the first), its line to p */
+    function leftTag(c, text, p, dy, a) {
+      var m = MIC.cortex, fs = A.wayFs(c), y0 = micPt('cortex', [0, m.ring[0][1] + m.ring[0][2]])[1] + fs * 1.5 + dy;
+      c.save(); c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; var tw = c.measureText(text).width + fs * .8; c.restore();
+      A.callTag(c, text, Math.min(m.R.x + 6 + tw / 2, W - 8 - tw / 2), y0, p[0], p[1], a);   /* on a narrow screen it reaches left, over the drawing, never past the picture's edge */
+    }
+    /* a dashed line between a part of the drawing and the same part in a micrograph: amber over a dark edge */
+    function dashLink(c, p, q, a) {
+      if (a <= .01) return;
+      c.save(); c.globalAlpha *= a; c.setLineDash([6, 5]); c.lineCap = 'round';
+      [['rgba(14,29,46,.8)', 4], ['#F5A623', 2]].forEach(function (s2) { c.strokeStyle = s2[0]; c.lineWidth = s2[1]; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
+      c.restore();
+    }
+    /* what each micrograph shows, explained by the drawing (Daniel, 9 Dec 2026: "overlap ... a bundle of capillaries that you have
+       also yourself done, so that the students understand, and then you redirect that glomerulus back to the left slide so they
+       understand what they're looking at"), a round of CYC seconds once the micrographs stand, then again (the Pause button stops it):
+         1.5 s  the drawing's glomerulus (its knot of capillaries in its capsule) fades in over the real one, at its size;
+         4.5 s  it moves, along a dashed line, onto the drawing's glomerulus, and fades into it; the line stays a moment;
+         11.5 s the drawing's collecting duct is cut across: its cut face turns to face you, a ring of cells round the liquid;
+         14 s   the ring moves, along a dashed line, onto a tubule cut across in the medulla's micrograph, and fades into it.
+       With reduced motion, or in a still: the two dashed lines only */
+    function micAnim(c) {
+      var N = LAY.neph, mc = MIC.cortex, mm = MIC.medulla, still = V.isStill() || global.__rsFreeze;
+      var g0 = micPt('cortex', mc.glom.c), r0 = mc.glom.r * mc.k, g1 = nephPt([NP.G.cx, NP.G.cy]), r1 = NP.G.R * N.s;
+      var uc = .9, d0 = nephPt(NP.at(uc, 0)), dn = NP.TUBE.at(uc), ang = Math.atan2(dn[3], dn[2]), dr = 8.5 * N.s;
+      var t1 = micPt('medulla', mm.tube.c), tr = mm.tube.ro * mm.k;
+      if (still) { dashLink(c, g0, g1, .9); dashLink(c, d0, t1, .9); return; }
+      var u = t2 % CYC, fs = A.wayFs(c);
+      /* the glomerulus */
+      var mv = ease(seg(u, 4.5, 6.7)), ga = seg(u, 1.5, 2.7) * (1 - seg(u, 6.6, 7.8)), gp = [lerp(g0[0], g1[0], mv), lerp(g0[1], g1[1], mv)];
+      dashLink(c, g0, gp, seg(u, 4.5, 5) * (1 - seg(u, 9.2, 10)));
+      if (ga > .01) { var gs = lerp(r0, r1, mv) / NP.G.R; c.save(); c.globalAlpha *= .92 * ga; c.translate(gp[0], gp[1]); c.scale(gs, gs); c.translate(-NP.G.cx, -NP.G.cy); NP.glom(c); c.restore(); }
+      leftTag(c, 'drawn over it: its knot of capillaries', [g0[0] - r0 * .3, g0[1] + r0 * .2], 0, seg(u, 1.7, 2.1) * (1 - seg(u, 4.3, 4.7)));
+      /* the collecting duct, cut across */
+      var ca = seg(u, 11.5, 12.1) * (1 - seg(u, 13.6, 14)), turn = ease(seg(u, 12.3, 13.8)), mt = ease(seg(u, 14, 16.2)), ra = seg(u, 12.2, 12.6) * (1 - seg(u, 16.3, 17.5));
+      if (ca > .01) { var e0 = nephPt(NP.at(uc, -17)), e1 = nephPt(NP.at(uc, 17)); c.save(); c.globalAlpha *= ca; c.lineCap = 'round';
+        [['rgba(14,29,46,.85)', 5.5], ['#FFE3A8', 3]].forEach(function (s2) { c.strokeStyle = s2[0]; c.lineWidth = s2[1]; c.beginPath(); c.moveTo(e0[0], e0[1]); c.lineTo(e1[0], e1[1]); c.stroke(); }); c.restore();
+        c.save(); c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; var cw2 = c.measureText('cut across here').width + fs * .8; c.restore();
+        A.callTag(c, 'cut across here', Math.min(e0[0], e1[0]) - cw2 / 2 - 10, d0[1] - fs * 2.2, Math.min(e0[0], e1[0]), d0[1], ca); }
+      var tp = [lerp(d0[0], t1[0], mt), lerp(d0[1], t1[1], mt)], rx = lerp(dr, tr, mt);
+      dashLink(c, d0, tp, seg(u, 14, 14.5) * (1 - seg(u, 19.6, 20.4)));
+      A.crossRing(c, tp[0], tp[1], rx, rx * lerp(.12, 1, turn), lerp(ang, 0, turn), .95 * ra);
+    }
     function nephStage(c, e2) {
       var N = LAY.neph, a = seg(e2, .72, .95), am = seg(e2, .85, 1), wN = NP.W * N.s, hN = NP.H * N.s;
       if (a > .01) {
@@ -806,14 +863,18 @@
         A.callTag(c, 'one nephron: all inside the line', N.x + 8 + tw / 2, N.y + hN - 16, N.x + 2, N.y + hN - 2, ao, '#FFE3A8');
       }
       if (am > .01) {
-        c.save(); c.globalAlpha *= am; mic(c, 'cortex'); mic(c, 'medulla');
+        c.save(); c.globalAlpha *= am; mic(c, 'cortex'); mic(c, 'medulla'); capTags(c);
         c.strokeStyle = 'rgba(226,232,240,.4)'; c.lineWidth = 1; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(N.x + wN, LAY.by); c.lineTo(LAY.micC.x + LAY.micC.w, LAY.by); c.stroke(); c.setLineDash([]);
         c.restore();
       }
     }
     var scene = {
       W: W, H: H,
+      /* how long its own motion runs after a press: the move (3.6 s), the hold (10.4 s), the move into the nephron (4.2 s), then one
+         round of the micrographs (CYC); tools/motion-quality.mjs watches all of it */
+      motionSecs: 3.6 + 10.4 + 4.2 + 22 + 1,
       tick: function (dt) {
+        t2 = zk >= 2 && ZT === 2 ? t2 + dt : 0;
         if (zk === ZT) return;
         if (ZT > zk) {
           if (zk < 1) zk = Math.min(1, zk + dt / ZDUR);
@@ -853,7 +914,9 @@
           /* while the lobe holds: a scale bar, 5 mm, for a drawing in which every part has its real size */
           X.scaleBar(c, k, zk >= 1 ? seg(hold, .3, .9) * (1 - seg(e2, 0, .08)) : 0, A.wayFs(c));
           if (e2 > .28 && e2 < .97) morph(c, k, n, zoom, ease(seg(e2, .38, .8)), (1 - seg(e2, .82, .96)) * seg(e2, .28, .4));
+          var uu = t2 % CYC; capA = zk >= 2 && !(V.isStill() || global.__rsFreeze) ? 1 - seg(uu, 1.2, 1.6) * (1 - seg(uu, 4.6, 5)) : 1;
           if (e2 > 0) nephStage(c, e2);
+          if (zk >= 2) micAnim(c);
         });
       },
       labels: function () {
@@ -906,7 +969,7 @@
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons, every part at its real size, with a scale bar of 5 mm: a few hundred glomeruli, tiny dots in the cortex, and the thin loops of the tubules and the collecting ducts in the medulla. A kidney has about a million nephrons. One nephron is lit, and the drawing moves into it: one nephron, its glomerulus in the cortex and its loop of Henle and collecting duct in the medulla, beside a micrograph of each region: round glomeruli among the tubules in the cortex; in the medulla, no glomeruli, only tubules and ducts cut across.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons, every part at its real size, with a scale bar of 5 mm: a few hundred glomeruli, tiny dots in the cortex, and the thin loops of the tubules and the collecting ducts in the medulla. A kidney has about a million nephrons. One nephron is lit, and the drawing moves into it: one nephron, its glomerulus in the cortex and its loop of Henle and collecting duct in the medulla, beside a micrograph of each region: round glomeruli among the tubules in the cortex, the first one’s Bowman’s capsule and the space inside it named; in the medulla, no glomeruli, only tubules and ducts cut across. Then, again and again: the drawn glomerulus, a knot of capillaries in its capsule, is laid over the real one and moves along a dashed line onto the drawing’s glomerulus; the drawing’s collecting duct is cut across, and the ring of its wall moves along a dashed line onto a tubule cut across in the medulla’s micrograph.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['cortex', 'Cortex'], ['medulla', 'Medulla'], ['pelvis', 'Pelvis'], ['nephrons', 'Nephrons']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     function sync() {

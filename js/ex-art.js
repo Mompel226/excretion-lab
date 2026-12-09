@@ -235,6 +235,18 @@
     c.fillStyle = 'rgba(8,16,26,.88)'; D.rr(c, bx, by, w, h, fs * .3); c.fill();
     c.fillStyle = col || '#F2F6FA'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + .5); c.restore();
   }
+  /* a tubule cut across, drawn (station 4 moves one from the drawing onto a micrograph): the ring of its wall's cells, each with
+     its nucleus, round the liquid inside; rx, ry its two radii (ry small: the cut face seen edge on), ang the direction of rx */
+  function crossRing(c, x, y, rx, ry, ang, a) {
+    if (a <= .01 || rx < .5) return;
+    var n = 11, ri = .58;
+    c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(ang);
+    c.beginPath(); c.ellipse(0, 0, rx, Math.max(.3, ry), 0, 0, TAU); c.fillStyle = '#F0BC6A'; c.fill(); c.strokeStyle = '#8A5416'; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.ellipse(0, 0, rx * ri, Math.max(.2, ry * ri), 0, 0, TAU); c.fillStyle = '#A9CBE0'; c.fill(); c.stroke();
+    c.beginPath(); for (var i = 0; i < n; i++) { var an = TAU * i / n; c.moveTo(Math.cos(an) * rx * ri, Math.sin(an) * ry * ri); c.lineTo(Math.cos(an) * rx, Math.sin(an) * ry); } c.lineWidth = .9; c.stroke();
+    c.fillStyle = '#6B3F1A'; for (i = 0; i < n; i++) { var am2 = TAU * (i + .5) / n, rr = (1 + ri) / 2; c.beginPath(); c.ellipse(Math.cos(am2) * rx * rr, Math.sin(am2) * ry * rr, rx * .07, Math.max(.2, ry * .07), 0, 0, TAU); c.fill(); }
+    c.restore();
+  }
   /* the heart, as the syllabus names it on each side */
   var HEART_R = ['right side of the heart:', 'right atrium', 'atrioventricular valve', 'right ventricle', 'semilunar valve'];
   var HEART_L = ['left side of the heart:', 'left atrium', 'atrioventricular valve', 'left ventricle', 'semilunar valve'];
@@ -630,6 +642,13 @@
       [[40, .045], [32, .06], [25, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.lineWidth = g[0]; D.trace(c, pts); c.stroke(); }); c.restore(); }
     function glow(c, u0, u1, a) { if (u1 - u0 < .004) return; glowPts(c, TUBE.part(u0, u1).pts, a); }
     function glowLine(c, ln, a) { glowPts(c, ln.pts, a); }
+    /* the glomerulus alone in its capsule, in the drawing's own units (station 4 lays it over a real one in the cortex's micrograph):
+       the capsule's liquid, the knot of capillaries, the capsule's wall */
+    function glom(c) {
+      c.save(); c.beginPath(); c.arc(G.cx, G.cy, G.R, 0, TAU); c.fillStyle = 'rgba(46,112,150,.5)'; c.fill(); c.restore();
+      D.vessels(c, KNOT.map(function (ln) { return { ln: ln, w: 6.4, rim: false }; }), VESC);
+      D.cellWall(c, CAPS, -3.4, 15, WALLC);
+    }
     function glowGlom(c, a) { if (a <= .01) return; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#FFE9A8'; [[10, .05], [6, .06], [2, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.beginPath(); c.arc(G.cx, G.cy, G.R + g[0], 0, TAU); c.fill(); }); c.restore(); }
     /* one part shown, the rest veiled (a picture's button): `holes` are the stretches to keep clear, each { pts, w } (a line and half
        the width to clear) or { circle: [x, y, r] }. The veil is made on a canvas of its own, so stretches that overlap stay clear */
@@ -644,12 +663,12 @@
       holes.forEach(function (h) { if (h.circle) { v.beginPath(); v.arc(h.circle[0], h.circle[1], h.circle[2], 0, TAU); v.fill(); } else { v.lineWidth = h.w * 2; D.trace(v, h.pts); v.stroke(); } });
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(veilCv, 0, 0); c.restore();
     }
-    return (NEPHRON = { spot: spot, W: 600, H: H, BY: BY, G: G, TUBE: TUBE, U: U, hw: hw, th: th, coff: coff, at: at, KNOT: KNOT, AFF: AFF, EFF: EFF, CAPL: CAPL, VR: VR, VEIN: VEIN, VRX: VRX, NETL: [EFF, DIV.ln, CAPL, B1.ln, B2.ln, VR].concat(RUNGS.map(function (v) { return v.ln; })), NET: { B1: B1, B2: B2, RUNGS: RUNGS, DIV: DIV, VX: VX }, STUB: STUB, CAPS: CAPS,
+    return (NEPHRON = { spot: spot, W: 600, H: H, BY: BY, G: G, TUBE: TUBE, U: U, glom: glom, hw: hw, th: th, coff: coff, at: at, KNOT: KNOT, AFF: AFF, EFF: EFF, CAPL: CAPL, VR: VR, VEIN: VEIN, VRX: VRX, NETL: [EFF, DIV.ln, CAPL, B1.ln, B2.ln, VR].concat(RUNGS.map(function (v) { return v.ln; })), NET: { B1: B1, B2: B2, RUNGS: RUNGS, DIV: DIV, VX: VX }, STUB: STUB, CAPS: CAPS,
       WALLC: WALLC, VESC: VESC, VEINC: VEINC, LUM: LUM, ground: ground, body: body, glow: glow, glowLine: glowLine, glowGlom: glowGlom });
   }
 
 
   global.ExArt = { Body: Body, onBody: onBody, R: R, EXTRA: EXTRA, spark: spark, panel: panel, callout: callout, scatter: scatter, TISSUE: TISSUE,
-    callTag: callTag, way: way, wayH: wayH, wayFs: wayFs, wayCur: wayCur, partsAt: partsAt, HEART_R: HEART_R, HEART_L: HEART_L,
+    callTag: callTag, crossRing: crossRing, way: way, wayH: wayH, wayFs: wayFs, wayCur: wayCur, partsAt: partsAt, HEART_R: HEART_R, HEART_L: HEART_L,
     liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff, nephron: nephron };
 })(window);
