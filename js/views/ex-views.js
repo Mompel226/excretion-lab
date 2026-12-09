@@ -5,7 +5,6 @@
                ions through the kidneys, undigested food through the anus (egested)
    liverbody   In the liver: amino acids arrive in the hepatic portal vein; in a liver cell some are joined into a protein, the
                excess lose their amino group, which becomes urea
-   ureabody    Urea in the blood: dissolved in the plasma, from the liver round the double circulation to the kidneys
    uri3d       The urinary system: the real parts in 3D (js/uri3d.js, loaded only when this station opens)
    kidcut      Inside a kidney: a real lamb's kidney cut lengthways, beside Servier's section; the nephrons in a block of it
    nephron     The nephron and its blood vessels (Servier): each part lights with its own outline
@@ -55,77 +54,454 @@
   /* ======================================================================= 1. What is excreted, and where */
   /* One substance at a time, each from where it forms to where it leaves (Daniel, 5 Dec 2026: "the first thing I see is a very bad
      animation of urea, urine, carbon dioxide ... hard to understand where these little circles ... are moving around the body"). The
-     picture opens still, with four organs named. Its first button had shown every flow at once; now:
-       Carbon dioxide   the arm's vein, the carbon dioxide from the cells of the arm to the lungs; the lungs fill and empty, and
-                        carbon dioxide leaves only as they empty (A.breath, A.puff: js/ex-art.js)
-       Urea             the liver lit and named as the place where urea forms, its vein drawn; urea to both kidneys; then urine
-       Egestion         undigested food along the large intestine
-     A flow that has just been chosen comes out of its source (front); a still shows it whole. */
+     picture opens still, with four organs named.
+     9 Dec 2026, Daniel, of the next version (a stream of dots up the arm into the lungs; the liver, the kidneys and every vessel of the
+     urea's way lit at once): carbon dioxide "a very kind of poor animation ... Very bad ... it can be much better done so that it
+     actually is a bit more informative"; urea "you highlight the kidneys, you highlight the liver, but I still see some veins there
+     overlap ... I don't think it adds a lot". So each substance is FOLLOWED: one molecule, ringed, from where it forms to where it
+     leaves; on the body only the vessel it is in is lit and named, the others stay faint; where it crosses a membrane a window shows
+     the cells (drawn after OpenStax Anatomy and Physiology 2e, Figs. 22.22 and 22.23, internal and external respiration, CC BY 4.0:
+     the tissue cell and the alveolus each beside a capillary). The windows are numbered as the steps of the read-out under the
+     picture, and once the molecule has gone the whole way the picture keeps every window: the summary diagram (his rule of 6 Dec
+     2026: an animation builds the diagram it ends on).
+       Carbon dioxide   1 respiration in a body cell forms it, and it diffuses into a capillary; 2 the blood plasma carries it in a
+                        vein, the vena cava, the right side of the heart and a pulmonary artery to the lungs; 3 it diffuses from the
+                        blood into the air in an alveolus; 4 it leaves in expired air, only while the lungs empty
+       Urea             1 it forms in a liver cell and diffuses into the blood; 2 dissolved in the plasma (a window that follows it),
+                        through the hepatic vein, the vena cava, the heart, a capillary of the lungs (where it stays in the blood), the
+                        heart, the aorta and a renal artery; 3 a kidney (the lab's own drawing, js/ex-kidney.js) removes some of it:
+                        the renal vein's blood has less; 4 it leaves in urine, down the ureter to the bladder
+       Egestion         undigested food along the large intestine (as before: "that's basically pretty okay")
+     The vessels of each route and where each begins: ExArt.R.<route>.marks.parts, written by tools/trace-routes.py. A part named
+     twice on one route (the heart: in from the body, then in from the lungs) is the same name with a 2: 'heart2'. */
+  var STRETCH = {
+    co2: { vein: ['tube', 'veinL'], 'vena cava': ['vc'], heart: ['heart'], 'pulmonary artery': ['pulmA'], alveolus: ['lungs'], bronchi: ['airways'], trachea: ['airways'], out: ['airways'] },
+    urea: { 'hepatic vein': ['tube', 'hepV'], 'vena cava': ['vc'], heart: ['heart'], 'pulmonary artery': ['pulmA'], lungs: ['lungs'], 'pulmonary vein': ['pulmV'], heart2: ['heart'], aorta: ['bigart'], 'renal artery': ['renal'], kidney: ['kidneys'] }
+  };
+  /* the read-out for each stretch of the way, in the words of the syllabus (9.4, 11.1, 12.2, 13.1) */
+  var SAY = {
+    co2: { cell: '1 · respiration in a body cell forms carbon dioxide, which diffuses into the blood',
+      vein: '2 · the blood plasma carries the carbon dioxide in a vein of the arm', 'vena cava': '2 · in the vena cava, to the heart',
+      heart: '2 · through the right side of the heart', 'pulmonary artery': '2 · in a pulmonary artery, to the lungs',
+      alv: '3 · carbon dioxide diffuses from the blood into the air in an alveolus', out: '4 · carbon dioxide leaves the body in expired air',
+      still: '1 forms in respiration · 2 carried in the plasma · 3 diffuses into an alveolus · 4 leaves in expired air' },
+    urea: { cell: '1 · urea forms in a liver cell and diffuses into the blood',
+      'hepatic vein': '2 · dissolved in the plasma, in the hepatic vein', 'vena cava': '2 · in the vena cava, to the heart',
+      heart: '2 · through the right side of the heart', 'pulmonary artery': '2 · in a pulmonary artery, to the lungs',
+      lungs: '2 · through a capillary of the lungs: the urea stays in the blood', 'pulmonary vein': '2 · in a pulmonary vein, back to the heart',
+      heart2: '2 · through the left side of the heart', aorta: '2 · in the aorta', 'renal artery': '2 · in a renal artery, to a kidney',
+      kid: '3 · the kidney removes some of the urea: the renal vein carries less urea than the renal artery',
+      out: '4 · urea leaves the kidney in urine, down a ureter to the bladder',
+      still: '1 forms in the liver · 2 dissolved in the plasma · 3 removed by the kidneys · 4 leaves in urine' }
+  };
+  /* the names on the body: what each stretch is called, where its name points (body pixels) and from which side */
+  var NAMEAT = {
+    co2: { vein: ['vein', [222, 480], 'L'], 'vena cava': ['vena cava', [402, 418], 'T'], heart: ['right side of the heart', [418, 512], 'B'],
+      'pulmonary artery': ['pulmonary artery', [372, 452], 'T'], bronchi: ['bronchus', [398, 432], 'T'], trachea: ['trachea', [419, 360], 'T'] },
+    urea: { 'hepatic vein': ['hepatic vein', [388, 590], 'L'], 'vena cava': ['vena cava', [402, 556], 'L'], heart: ['right side of the heart', [418, 512], 'T'],   /* from the top: from the left its words ran off the picture */
+      'pulmonary artery': ['pulmonary artery', [372, 452], 'T'], lungs: ['lungs', [314, 470], 'T'], 'pulmonary vein': ['pulmonary vein', [368, 495], 'T'],
+      heart2: ['left side of the heart', [470, 520], 'T'], aorta: ['aorta', [432, 352], 'T'], 'renal artery': ['renal artery', [384, 698], 'L'], kidney: ['kidney', [318, 712], 'L'] }
+  };
+  /* the body pixels (top, bottom) of the stretch of a long vessel that a route takes: the superior vena cava from the arm, the inferior
+     from the liver, the aorta from the heart down to the renal arteries */
+  var CLIP = { co2: { vc: [380, 525] }, urea: { vc: [470, 612], bigart: [300, 735] } };
+  /* the stretch of a route at a point u along it ('heart2': the second time a route passes a part) */
+  function stretchAt(rt, u) {
+    var P = rt.marks.parts, i = 0, seen = {};
+    while (i + 1 < P.length && u >= P[i + 1][1]) i++;
+    for (var j = 0; j < i; j++) seen[P[j][0]] = 1;
+    return seen[P[i][0]] ? P[i][0] + '2' : P[i][0];
+  }
+  /* how strongly the followed molecule shows in a window: it fades at the ends of its stage, as on the body (set by the view's draw) */
+  var FOLLOW_A = 1;
+  /* the followed molecule's way in a window, slower in its last fifth: it leaves the window as it fades, never in a dash */
+  function slowEnd(k) { return k < .8 ? k : .8 + (k - .8) * .45; }
+  /* every stretch lit at a point u, each with its strength: where the route passes from one stretch to the next, the old one fades
+     out as the new one fades in, over 3 % of the route (about 0.3 s), so no vessel switches on or off in one frame
+     (tools/motion-quality.mjs, 9 Dec 2026) */
+  function stretchesAt(rt, u) {
+    var P = rt.marks.parts, out = [], seen = {}, du = .03;
+    P.forEach(function (q, i) {
+      var s0 = q[1], s1 = i + 1 < P.length ? P[i + 1][1] : 1.5, a = clamp((u - s0) / du + .5) * clamp((s1 - u) / du + .5), nm = seen[q[0]] ? q[0] + '2' : q[0];
+      seen[q[0]] = 1; if (a > .01) out.push([nm, a]);
+    });
+    return out;
+  }
+  /* the followed molecule: drawn larger, with an amber ring, so the eye keeps it */
+  function ring(c, x, y, r, a) {
+    if (a <= .01) return;
+    c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(245,166,35,.95)'; c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(245,166,35,.28)'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r + 3, 0, TAU); c.stroke(); c.restore();
+  }
+  /* a window's title: its number in an amber disc, then its words (smaller if they would not fit), on a dark strip across its top */
+  function winTitle(c, P, n, text, f) {
+    var hT = f * 1.9, fs = f;
+    c.save(); c.font = '600 ' + Math.round(fs) + 'px Inter, sans-serif';
+    var room = P.w - f * 2.6, w = c.measureText(text).width; if (w > room) fs = Math.max(f * .78, fs * room / w);
+    c.fillStyle = 'rgba(8,16,26,.86)'; c.fillRect(P.x, P.y, P.w, hT);
+    c.fillStyle = '#F5A623'; c.beginPath(); c.arc(P.x + f * 1.05, P.y + hT / 2, f * .66, 0, TAU); c.fill();
+    c.fillStyle = '#10202E'; c.font = '700 ' + Math.round(f * .9) + 'px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), P.x + f * 1.05, P.y + hT / 2 + .5);
+    c.fillStyle = '#F2F6FA'; c.font = '600 ' + Math.round(fs) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(text, P.x + f * 2.1, P.y + hT / 2 + .5);
+    c.restore();
+    return hT;
+  }
+  /* small words drawn ON a window, on a plain dark ground so they keep their contrast */
+  function tag(c, x, y, text, f, align) {
+    c.save(); c.font = '600 ' + Math.round(f) + 'px Inter, sans-serif'; var w = c.measureText(text).width, x0 = align === 'right' ? x - w - 8 : align === 'center' ? x - w / 2 - 4 : x;
+    c.fillStyle = 'rgba(10,18,28,.74)'; D.rr(c, x0, y - f * .72, w + 8, f * 1.44, 4); c.fill();
+    c.fillStyle = '#F2F6FA'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x0 + 4, y + .5); c.restore();
+  }
+  function lerp2(a, b, u) { return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; }
+  /* a point along a list of points, at u (0 to 1) of its length */
+  function along2(P, u) {
+    var L = [0]; for (var i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    var w = clamp(u) * L[L.length - 1];
+    for (var j = 1; j < P.length; j++) if (w <= L[j]) { var q = (w - L[j - 1]) / (L[j] - L[j - 1] || 1); return lerp2(P[j - 1], P[j], q); }
+    return P[P.length - 1];
+  }
+  /* a capillary seen from the side, upright: its two thin walls of flat cells, each with its nucleus, its plasma, and its red cells
+     flowing up (dir -1) or down (dir 1) */
+  function capillary(c, x0, x1, y0, y1, t, dir, seed) {
+    var w = x1 - x0, wall = Math.max(3, w * .07), k;
+    D.plasma(c, x0, y0, w, y1 - y0, ['#7A2E36', '#5A2029']);
+    c.save(); c.fillStyle = '#C77B78'; c.fillRect(x0, y0, wall, y1 - y0); c.fillRect(x1 - wall, y0, wall, y1 - y0);
+    c.strokeStyle = '#7A3238'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + wall, y0); c.lineTo(x0 + wall, y1); c.moveTo(x1 - wall, y0); c.lineTo(x1 - wall, y1); c.stroke();
+    c.fillStyle = '#74365A';
+    for (k = 0; k < 3; k++) {
+      var yy = y0 + (y1 - y0) * (.2 + k * .3 + (seed || 0) * .05);
+      c.beginPath(); c.ellipse(x0 + wall * .5, yy, wall * .32, wall * 1.4, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(x1 - wall * .5, yy + (y1 - y0) * .12, wall * .32, wall * 1.4, 0, 0, TAU); c.fill();
+    }
+    c.restore();
+    var r = Math.min(w * .26, 11), L = y1 - y0 + 4 * r, n = Math.max(2, Math.round((y1 - y0) / (r * 3.4)));
+    c.save(); c.beginPath(); c.rect(x0 + wall, y0, w - 2 * wall, y1 - y0); c.clip();
+    for (var i = 0; i < n; i++) {
+      var q = ((i / n) + t * .09 + 10) % 1, yr = dir > 0 ? y0 - 2 * r + q * L : y1 + 2 * r - q * L;
+      P.rbc(c, x0 + w * (i % 2 ? .62 : .4), yr, r, Math.min(1, q * 8, (1 - q) * 8), Math.PI / 2 + i, i % 2 === 0);
+    }
+    c.restore();
+    return { x0: x0 + wall, x1: x1 - wall, mid: (x0 + x1) / 2 };
+  }
+  /* the other molecules of a window: n of them, each on its own way, coming and going softly */
+  function others(n, bg, speed, way, draw) {
+    for (var i = 0; i < n; i++) { var u = (bg * speed + i / n) % 1, p = way(i, u); draw(p, Math.min(1, u * 12, (1 - u) * 14)); }
+  }
+
+  /* window 1 of carbon dioxide: a respiring body cell in its tissue fluid, a capillary at its right. k: how far the followed molecule
+     has gone in this window (null: it is not here); bg: the other molecules' clock */
+  function co2Cell(c, R, f, k, bg) {
+    var cw = R.w * .72, s = Math.max(4.4, f * .42);
+    A.bodyCell(c, R.x, R.y, cw, R.h, [.34, .5], [[.66, .36, .5], [.7, .68, -.4], [.42, .8, .15], [.22, .3, -.2]]);
+    var cap = capillary(c, R.x + R.w * .74, R.x + R.w * .97, R.y, R.y + R.h, bg, -1, 0);
+    var MS = [[.66, .36], [.7, .68], [.42, .8]];
+    /* from a mitochondrion, out through the membrane, across the tissue fluid and the capillary's wall, then up in the plasma */
+    function way(m, u) {
+      var M = [R.x + cw * m[0], R.y + R.h * m[1]], E = [R.x + R.w * .66, R.y + R.h * (m[1] * .6 + .2)], Wl = [cap.x0 + 4, E[1] - R.h * .04], Q = [cap.mid, Wl[1] - R.h * .1];
+      if (u < .45) return lerp2(M, E, ease(u / .45));
+      if (u < .7) return lerp2(E, Wl, (u - .45) / .25);
+      if (u < .8) return lerp2(Wl, Q, (u - .7) / .1);
+      return [Q[0], lerp(Q[1], Q[1] - R.h * .22, (u - .8) / .2)];   /* a short way up in the plasma as it fades: never a dash */
+    }
+    others(5, bg, .3, function (i, u) { return way(MS[i % 3], u); }, function (p, al) { P.co2(c, p[0], p[1], s, al); });
+    if (k != null) { var pf = way([.66, .36], slowEnd(k)); P.co2(c, pf[0], pf[1], s * 1.25, FOLLOW_A); ring(c, pf[0], pf[1], s * 2.4, FOLLOW_A); }
+    tag(c, R.x + 6, R.y + R.h - f * .95, 'body cell', f * .82);
+    tag(c, cap.mid, R.y + R.h - f * .95, 'capillary', f * .82, 'center');
+  }
+  /* window 3 of carbon dioxide: the air in an alveolus at the left, its wall one cell thick, a capillary at the right */
+  function co2Alv(c, R, f, k, bg) {
+    var xw = R.x + R.w * .5, ww = Math.max(5, R.w * .045), s = Math.max(4.4, f * .42), y;
+    var g = c.createLinearGradient(R.x, 0, xw, 0); g.addColorStop(0, '#CFE3EF'); g.addColorStop(1, '#E6F0F6'); c.fillStyle = g; c.fillRect(R.x, R.y, xw - R.x, R.h);
+    /* the wall of the alveolus: flat cells, each with its nucleus, a little wavy */
+    c.save(); c.fillStyle = '#E2B1AA'; c.beginPath(); c.moveTo(xw, R.y);
+    for (y = 0; y <= 1.001; y += .05) c.lineTo(xw + Math.sin(y * 7) * 1.6, R.y + R.h * y);
+    for (y = 1; y >= -.001; y -= .05) c.lineTo(xw + ww + Math.sin(y * 7) * 1.6, R.y + R.h * y);
+    c.closePath(); c.fill(); c.strokeStyle = '#9A5B55'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#7E3C56'; [.22, .64].forEach(function (q) { c.beginPath(); c.ellipse(xw + ww * .5, R.y + R.h * q, ww * .36, ww * 1.5, 0, 0, TAU); c.fill(); });
+    c.restore();
+    c.fillStyle = '#EED7CC'; c.fillRect(xw + ww, R.y, R.w * .03, R.h);   /* the very thin tissue between the two walls */
+    var cap = capillary(c, xw + ww + R.w * .03, R.x + R.w * .97, R.y, R.y + R.h, bg, 1, 1);
+    /* down the capillary in the plasma, across both walls, into the air, and up and out with the air */
+    function way(y0, u) {
+      var S = [cap.mid + R.w * .04, R.y + R.h * y0], Wl = [xw - 4, S[1] + R.h * .05], A0 = [R.x + R.w * .28, Wl[1] - R.h * .02];
+      if (u < .3) return [S[0], lerp(S[1] - R.h * .18, S[1], u / .3)];
+      if (u < .6) return lerp2(S, Wl, (u - .3) / .3);
+      if (u < .8) return lerp2(Wl, A0, (u - .6) / .2);
+      return [A0[0] - R.w * .1 * (u - .8) / .2, lerp(A0[1], A0[1] - R.h * .28, (u - .8) / .2)];
+    }
+    var Y0 = [.3, .55, .78, .42, .66];
+    others(5, bg, .3, function (i, u) { return way(Y0[i], u); }, function (p, al) { P.co2(c, p[0], p[1], s, al); });
+    if (k != null) { var pf = way(.5, slowEnd(k)); P.co2(c, pf[0], pf[1], s * 1.25, FOLLOW_A); ring(c, pf[0], pf[1], s * 2.4, FOLLOW_A); }
+    tag(c, R.x + 6, R.y + R.h - f * .95, 'air in the alveolus', f * .82);
+    tag(c, cap.mid, R.y + R.h - f * .95, 'capillary', f * .82, 'center');
+  }
+  /* window 1 of urea: the lab's liver cell under its blood space (js/ex-art.js); urea forms in the cell and passes into the plasma */
+  function ureaCell(c, R, f, k, bg) {
+    A.liverCell(c, R.x, R.y, R.w, R.h, .3, [.8, .7]);
+    var yb = R.y + R.h * .3, s = Math.max(4.6, f * .46), X0 = [.2, .45, .32, .58];
+    /* in the plasma each molecule flows right, and fades before the words "capillary wall" (js/ex-art.js liverCell): on a phone the
+       window is low, and the molecule and its ring had passed over them (the main session's check of 9 Dec 2026) */
+    c.save(); c.font = '600 ' + Math.round(Math.max(10, R.h * .03)) + 'px Inter, sans-serif'; var xEnd = R.x + R.w * .975 - c.measureText('capillary wall').width - s * 3.2; c.restore();
+    function way(x0, u) {
+      var S = [R.x + R.w * x0, R.y + R.h * .7], G = [R.x + R.w * (x0 + .05), yb + 4], Q = [G[0] + R.w * .06, yb - R.h * .12];
+      if (u < .5) return lerp2(S, G, ease(u / .5));
+      if (u < .62) return lerp2(G, Q, (u - .5) / .12);
+      return [lerp(Q[0], Math.max(Q[0] + 10, xEnd), (u - .62) / .38), Q[1]];
+    }
+    function fadeEnd(u) { return clamp((1 - u) / .12); }
+    others(4, bg, .25, function (i, u) { return way(X0[i], u); }, function (p, al) { P.urea(c, p[0], p[1], s, al); });
+    if (k != null) { var pf = way(.36, k), a = Math.min(1, k * 10) * fadeEnd(k) * FOLLOW_A; P.urea(c, pf[0], pf[1], s * 1.25, a); ring(c, pf[0], pf[1], s * 2.3, a); }
+    tag(c, R.x + 6, R.y + R.h - f * .95, 'liver cell', f * .82);
+    tag(c, R.x + 6, R.y + f * .95, 'blood plasma', f * .82);
+  }
+  /* window 2 of urea: the blood magnified, red cells and urea dissolved in the plasma between them (station 3's window, now here) */
+  function ureaPlasma(c, R, f, follow, bg, LW) {
+    D.plasma(c, R.x, R.y, R.w, R.h);
+    var flow = (bg * 30) % R.w;
+    LW.rbc.forEach(function (q, i) { P.rbc(c, R.x + ((q.x + flow) % R.w), R.y + q.y, q.r, 1, q.rot, i % 2 === 0); });
+    LW.urea.forEach(function (u) { P.urea(c, R.x + ((u[0] + flow) % R.w), R.y + u[1], LW.s, 1); });
+    if (follow) { var x = R.x + R.w * .5, y = R.y + R.h * .5; P.urea(c, x, y, LW.s * 1.25, FOLLOW_A); ring(c, x, y, LW.s * 2.3, FOLLOW_A); }
+    tag(c, R.x + 6, R.y + R.h - f * .95, 'plasma', f * .82);
+    tag(c, R.x + R.w - 6, R.y + R.h - f * .95, 'red blood cell', f * .82, 'right');
+  }
+  /* window 3 of urea: the lab's kidney (js/ex-kidney.js), its renal artery and vein and its ureter. The artery's blood carries more urea
+     than the vein's: the kidney removes some, and it leaves in the urine. k: where the followed molecule is (in by the artery, across
+     the kidney to its pelvis, down the ureter), null when it is not here */
+  function urineDrop(c, x, y, s, a) {
+    c.save(); c.globalAlpha = a; c.fillStyle = '#E9D46A'; c.strokeStyle = '#8A6A12'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, s * 1.15, s * 1.45, 0, 0, TAU); c.fill(); c.stroke(); c.restore();
+    P.urea(c, x, y, s * .62, a);
+  }
+  function ureaKidney(c, R, f, k, bg) {
+    var K = global.ExKidney; if (!K) return;
+    var F = K.FRAME, sc0 = Math.min(R.h / F[1], (R.w * .62) / F[0]), ox = R.x + R.w * .03, oy = R.y + (R.h - F[1] * sc0) / 2;
+    function to(q) { return [ox + q[0] * sc0, oy + q[1] * sc0]; }
+    c.save(); c.fillStyle = '#E9E2D6'; c.fillRect(R.x, R.y, R.w, R.h);
+    /* outside the hilum the artery turns up and the vein down, each out of the window at its right, so the two never lie on one
+       another (at the hilum they are a few pixels apart) */
+    var ex = (R.x + R.w + 10 - ox) / sc0, a0 = K.ways.artIn[0], v0 = K.ways.veinIn[0];
+    var art = D.smooth([[ex, a0[1] - 170], [900, a0[1] - 165], [810, a0[1] - 110], [770, a0[1] - 30]].concat(K.ways.artIn), 6);
+    var vein = D.smooth(K.ways.veinIn.slice().reverse().concat([[790, v0[1] + 20], [860, v0[1] + 90], [920, v0[1] + 170], [990, v0[1] + 192], [ex, v0[1] + 195]]), 6);   /* clear of the ureter */
+    c.save(); c.translate(ox, oy); c.scale(sc0, sc0); c.lineCap = 'round'; c.lineJoin = 'round';
+    [[vein, 34, '#4F74C8', '#263E7C'], [art, 26, '#D8473E', '#7A1F1A']].forEach(function (v) {
+      [[v[1] + 5, v[3]], [v[1], v[2]]].forEach(function (q) { c.strokeStyle = q[1]; c.lineWidth = q[0]; D.trace(c, v[0]); c.stroke(); });
+    });
+    K.draw(c, {});
+    c.restore();
+    /* urea into the kidney in the artery (10 drawn), out in the vein (6: less), urine down the ureter with its urea */
+    var s = Math.max(4, f * .38);
+    others(10, bg, .22, function (i, u) { return to(along2(art, u)); }, function (p, al) { P.urea(c, p[0], p[1], s, al); });
+    others(6, bg, .22, function (i, u) { return to(along2(vein, u)); }, function (p, al) { P.urea(c, p[0], p[1], s, al); });
+    others(3, bg, .12, function (i, u) { return to(along2(K.ways.ureter, u)); }, function (p, al) { urineDrop(c, p[0], p[1], s, al); });
+    if (k != null) {
+      var pelv = to(K.ways.ureter[0]), p;
+      p = k < .45 ? to(along2(art, k / .45)) : k < .6 ? lerp2(to(art[art.length - 1]), pelv, (k - .45) / .15) : to(along2(K.ways.ureter, (k - .6) / .4 * .85));
+      if (k < .6) P.urea(c, p[0], p[1], s * 1.25, FOLLOW_A); else urineDrop(c, p[0], p[1], s * 1.25, FOLLOW_A);
+      ring(c, p[0], p[1], s * 2.4, FOLLOW_A);
+    }
+    c.restore();
+    var ay = to([0, a0[1] - 170])[1], vy = to([0, v0[1] + 195])[1], ue = to([742, 900]);
+    tag(c, R.x + R.w - 4, ay + f * 1.4, 'renal artery: more urea', f * .78, 'right');
+    tag(c, R.x + R.w - 4, vy - f * 1.4, 'renal vein: less urea', f * .78, 'right');
+    tag(c, ue[0] + 8, ue[1], 'ureter: urine', f * .78);
+  }
+
   Views.add('bodyex', function (spec, ctx) {
-    var W = 520, H = 640, t = 0, cur = null, since = 0;
-    var WIN = { x0: 120, y0: 130, w: 600, h: 1010 }, B = A.Body(WIN, W, H);
-    var GLOW = { lungs: [['lungs', '170,220,255']], kidneys: [['liver', '255,196,150'], ['kidneys', '255,190,150'], ['ureters', '255,200,170'], ['bladder', '255,200,215'], ['urethra', '255,200,170']], egest: [['colon', '255,214,170']] };
-    var LUNG = A.R.co2.marks.lung;
+    var W = 520, H = 640, t = 0, cur = null, since = 0, fitA = 0, wide = false;
+    var REST = { x0: 120, y0: 130, w: 600, h: 1010 }, B = A.Body(REST, W, H), LY = null, PL = null;
+    var GLOW = { kidneys: [['kidneys', '255,190,150'], ['ureters', '255,200,170'], ['bladder', '255,200,215']], egest: [['colon', '255,214,170']] };
+    /* the two stories: their length (s), when each of the four stages begins, their route, their windows' shares of the height (the
+       kidney, tall, the largest), and the part of the body each shows (win beside the windows, winN above them) */
+    var STORY = {
+      lungs: { T: 15, key: 'co2', rt: 'co2', st: [0, 3, 9, 12, 15], n: 2, wt: [.5, .5], win: { x0: 120, y0: 120, w: 520, h: 860 }, winN: { x0: 150, y0: 140, w: 500, h: 600 } },
+      kidneys: { T: 20, key: 'urea', rt: 'urea2', st: [0, 3, 13, 16.5, 20], n: 3, wt: [.31, .25, .44], win: { x0: 230, y0: 330, w: 330, h: 690 }, winN: { x0: 230, y0: 330, w: 330, h: 690 } }
+    };
+    /* the size of the picture and the place of its windows: on a laptop the body at the left and the windows in a column at the
+       right; in a narrow column and on a phone the windows under the body */
+    function size() {
+      var S = STORY[cur], gap = 8, i;
+      PL = null; wide = false; LY = null;
+      if (!S) { H = 640; W = fitA ? Math.max(420, Math.round(H * fitA)) : 520; B = A.Body(REST, W, H); }
+      else if (fitA >= .8) {
+        wide = true; H = 640; W = Math.round(H * fitA);
+        var x0 = Math.round(W * .5), ww = W - x0 - 8, top = 8, avail = H - 2 * top - gap * (S.n - 1), y = top, f = Math.max(11, Math.min(13, ww / 24));
+        B = A.Body(S.win, x0 - 6, H);
+        LY = { f: f, x0: x0, P: [] }; for (i = 0; i < S.n; i++) { LY.P.push({ x: x0, y: y, w: ww, h: avail * S.wt[i] }); y += avail * S.wt[i] + gap; }
+      } else {
+        W = fitA ? 520 : 440;
+        var fN = 13, whN = (fitA ? 170 : 150) * S.n, bh = Math.min(fitA ? 520 : 470, W * S.winN.h / S.winN.w), yN = bh + 4;
+        H = Math.round(bh + whN + S.n * gap + 4);
+        if (fitA) H = Math.max(H, Math.round(W / fitA));
+        B = A.Body(S.winN, W, bh);
+        LY = { f: fN, x0: W, P: [] }; for (i = 0; i < S.n; i++) { LY.P.push({ x: 8, y: yN, w: W - 16, h: whN * S.wt[i] }); yN += whN * S.wt[i] + gap; }
+      }
+      if (LY) { if (cur === 'lungs') { LY.alv = LY.P[0]; LY.cell = LY.P[1]; } else { LY.cell = LY.P[0]; LY.plasma = LY.P[1]; LY.kid = LY.P[2]; } }
+      scene.W = W; scene.H = H;
+    }
+    /* the plasma window's red cells and urea, placed once for its size: the urea between the cells, never on one */
+    function plasmaLayout(R, f) {
+      var key = Math.round(R.w) + 'x' + Math.round(R.h); if (PL && PL.key === key) return PL;
+      var r = Math.min(R.h * .2, 22), rbc = [], n = Math.max(4, Math.round(R.w / (r * 3.4))), s = Math.max(4.4, f * .44);
+      for (var i = 0; i < n; i++) rbc.push({ x: (i + .5) * R.w / n, y: i % 2 ? R.h - r - 6 : r + 6, r: r, rot: i * 1.7 });
+      var urea = A.scatter(10, R.w, R.h, rbc.concat([{ x: R.w * .5, y: R.h * .5, r: s * 2.6 }]), s, 11, s + 4, R.h - s - 4);
+      return (PL = { key: key, rbc: rbc, urea: urea, s: s });
+    }
+    /* where the story is now: its stage (0 to 3), how far through it (0 to 1), and whether the whole diagram has been built (after
+       one pass, and always in a still, which holds the molecule in its vessels) */
+    function now() {
+      var S = STORY[cur], still = stillNow(), age = still ? S.T * 1.5 : t - since, tau = still ? S.st[1] + (S.st[2] - S.st[1]) * .25 : age % S.T, st = 0;
+      while (st < 3 && tau >= S.st[st + 1]) st++;
+      return { S: S, tau: tau, st: st, k: seg(tau, S.st[st], S.st[st + 1]), built: still || age >= S.T, age: age, still: still };
+    }
+    /* the followed molecule on the body: its route, its point along it and the stretch it is in. Urea waits a moment in a capillary
+       of the lungs, so the reader sees that it stays in the blood there */
+    function onBody(N) {
+      var rt = A.R[N.S.rt], Lg = rt.marks.lung, u;
+      if (cur === 'lungs') {
+        if (N.st === 1) u = N.k * Lg; else if (N.st === 3) u = Lg + N.k * (1 - Lg); else return null;
+        return { rt: rt, u: u, str: stretchAt(rt, u) };
+      }
+      if (N.st === 3) return { rt: A.R.urineOut, u: N.k * .72, urine: true };
+      if (N.st !== 1) return null;
+      /* hk: how far the lungs are lit for the hold; it rises and falls over 0.3 s, as the vessels before and after it fade */
+      var k = N.k, hk = seg(k, .36, .39) * (1 - seg(k, .47, .5));
+      if (k < .38) u = k / .38 * Lg; else if (k < .48) return { rt: rt, u: Lg, str: 'lungs', hk: hk }; else u = Lg + (k - .48) / .52 * (1 - Lg);
+      return { rt: rt, u: u, str: stretchAt(rt, u), hk: hk };
+    }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
-      fit: function (a) { W = a ? Math.max(420, Math.round(H * a)) : 520; scene.W = W; B = A.Body(WIN, W, H); },
-      margins: function () { return [60, Math.max(60, W - B.to([528, 700])[0])]; },
+      fit: function (a) { fitA = a || 0; size(); },
+      /* on a wide screen the names on the left ("hepatic vein", "renal artery") stand in 120 units, at most 104 wide (a longer one
+         takes two lines): with 40, and words up to 150 wide, at 1280 and 1440 px they ran past the picture's left edge ("iver", "cava":
+         the main session's check of 9 Dec 2026; tools/space-check.mjs) */
+      margins: function () { return wide ? [120, W - LY.x0 + 10, 104] : LY ? [30, 30] : [60, Math.max(60, W - B.to([528, 700])[0])]; },
       draw: function (c) {
-        var showK = cur === 'kidneys', showL = cur === 'lungs', showE = cur === 'egest', still = stillNow(), age = still ? 99 : t - since;
         sc(c, W, H, '#11283C', '#0A1826', function () {
+          if (!STORY[cur] || !LY) { drawRest(c); return; }
+          var N = now(), fb = onBody(N), showL = cur === 'lungs', S0 = N.S.st;
+          /* sf: how strongly this stage's own moving parts show; each fades in and out over 0.3 s at its stage's ends (a stage change
+             had switched a vessel's light, a window and the molecule in one frame: tools/motion-quality.mjs, 9 Dec 2026) */
+          var sf = N.still ? 1 : clamp(Math.min((N.tau - S0[N.st]) / .3, (S0[N.st + 1] - N.tau) / .3));
+          FOLLOW_A = sf;
+          var base = fb && fb.str ? stretchesAt(fb.rt, fb.u) : [];
+          if (fb && fb.hk) { base = base.map(function (q) { return [q[0], q[1] * (1 - fb.hk)]; }); base.push(['lungs', fb.hk]); }
+          var LITS = base.map(function (q) { return [STRETCH[N.S.key][q[0]], q[1] * sf]; }).filter(function (q) { return q[0]; });
+          function litA(n) { var a = 0; LITS.forEach(function (q) { if (q[0][0] === n) a = Math.max(a, q[1]); }); return a; }
+          var on = function (n, base) { return lerp(base, 1, litA(n)); };
+          /* the body, faint: only the vessel the molecule is in is lit, and of the vena cava and the aorta only the stretch it takes
+             (the whole vena cava runs from the legs to the heart: lit whole, it had read as part of the carbon dioxide's way) */
           B.draw(c, [['base', 1]]);
-          /* the lungs fill and empty only while the carbon dioxide is followed: no motion that the words do not explain */
-          if (showL) A.lungs(c, B, A.breath(still ? 3.5 : age).v, .95, .8 * Math.min(1, age / .5)); else B.draw(c, [['lungs', .7]]);
-          /* the vessels the urea travels in are lit while it is followed: the vena cava, the aorta and the renal arteries */
-          B.draw(c, [['heart', .5], ['bigart', showK ? .95 : .45], ['vc', showK ? .95 : .45], ['renal', showK ? 1 : 0], ['liver', showK ? .95 : .8], ['stomach', .45], ['gut', showE ? .6 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
-          /* the urinary system lies behind the gut: the gut is drawn see-through, so the kidneys, ureters and bladder show through it */
-          /* the ureters and the urethra are empty tubes in a tissue colour (js/ex-art.js TISSUE): the urine is drawn where it flows */
-          if (!showE) { B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
-          (GLOW[cur] || []).forEach(function (g) { B.glow(c, g[0], g[1], .2); });
+          if (showL) { A.lungs(c, B, A.breath(N.tau - 10).v, on('lungs', .55), lerp(.3, 1, Math.max(litA('airways'), N.st === 3 ? sf : 0))); B.draw(c, [['pulmA', .2]]); }
+          else B.draw(c, [['lungs', on('lungs', .36)], ['pulmA', .2], ['pulmV', .2]]);
+          B.draw(c, [['bigart', .16], ['vc', .26], ['heart', .38], ['liver', showL ? .28 : .85], ['stomach', .18], ['gut', .12], ['colon', .12]]);
+          if (!showL) { B.draw(c, [['renal', .3]]); B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', .95], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
+          else B.draw(c, [['kidneys', .25]]);
+          B.tubes(c, lerp(.35, 1, litA('tube')), [showL ? 'veinL' : 'hepV']);
+          LITS.forEach(function (q) {
+            var lit = q[0], la = q[1]; if (lit[0] === 'tube' || la <= .01) return;
+            var cl = (CLIP[N.S.key] || {})[lit[0]];
+            /* the body's layers set their own strength (ExArt.Body's put), so the fade is passed to them, never through globalAlpha */
+            c.save();
+            if (cl) { var y0 = B.to([0, cl[0]])[1], y1 = B.to([0, cl[1]])[1]; c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); }
+            if (lit[0] !== 'lungs' && lit[0] !== 'airways') B.draw(c, [[lit[0], la]]);
+            B.glow(c, lit[0], '255,236,200', .3 * la);
+            c.restore();
+          });
+          var g0 = N.still ? (N.st === 0 ? 1 : 0) : 1 - seg(N.tau, S0[1] - .3, S0[1]) + seg(N.tau, N.S.T - .3, N.S.T), g2 = N.still ? (N.st >= 2 ? 1 : 0) : seg(N.tau, S0[2], S0[2] + .3) * (1 - seg(N.tau, N.S.T - .3, N.S.T));
+          if (!showL && g0 > .01) B.glow(c, 'liver', '255,196,150', .22 * g0);
+          if (!showL && g2 > .01) GLOW.kidneys.forEach(function (g) { B.glow(c, g[0], g[1], .14 * g2); });
+          /* the other molecules, smaller and fainter, on the whole way, once the followed one has gone the whole way: it happens all
+             the time. On the first pass only the followed one moves, so the eye has one thing to follow (and the expired air, which
+             carries others with it) */
+          var rt = A.R[N.S.rt], ob = N.still ? 1 : seg(N.age, N.S.T, N.S.T + .6);   /* the others come in softly when the first pass ends */
           if (showL) {
-            /* the vein of the arm, which the model does not have: the carbon dioxide travels inside it */
-            B.tubes(c, .85 * Math.min(1, age / .5), ['veinL']);
-            along(c, B, A.R.co2, t, 8, function (cc, x, y, al) { P.co2(cc, x, y, 5.4, al); }, 50, 0, LUNG, age / 2);
-            /* in the air of the lungs once the blood has brought it there (2 s), and out with each expiration */
-            if (age > 2) A.puff(c, B, P, still ? 3.5 : age, 5.4, seg(age, 2, 2.5), OCC);
+            if (N.built) along(c, B, rt, t, 6, function (cc, x, y, al) { P.co2(cc, x, y, 4, al * .55 * ob); }, 50, 0, rt.marks.lung);
+            if (N.built || N.st === 3) A.puff(c, B, P, N.tau - 10, 4.6, N.built ? ob : sf, OCC);
+          } else if (N.built) {
+            [A.R.urea, A.R.urea2].forEach(function (r) { along(c, B, r, t, 5, function (cc, x, y, al) { P.urea(cc, x, y, 4.4, al * .55 * ob); }, 40); });
+            [A.R.urineOut, A.R.urineOut2].forEach(function (r) { along(c, B, r, t, 3, function (cc, x, y, al) { urineDrop(cc, x, y, 3.6, al * .75 * ob); }, 16); });
           }
-          /* urea from the liver into BOTH kidneys and urine down BOTH ureters (the educator's review, 5 Dec 2026: urea had entered one
-             kidney while urine left the other); the urine starts once the urea has reached the kidneys */
-          if (showK) {
-            B.tubes(c, .85 * Math.min(1, age / .5), ['hepV']);
-            [A.R.urea, A.R.urea2].forEach(function (rt) { along(c, B, rt, t, 7, function (cc, x, y, al) { P.urea(cc, x, y, 6.2, al); }, 40, 0, 1, age / 4); });
-            if (age > 4) [A.R.urineOut, A.R.urineOut2].forEach(function (rt) { along(c, B, rt, t, 3, function (cc, x, y, al) { cc.save(); cc.globalAlpha = al; cc.fillStyle = '#E9D46A'; cc.strokeStyle = '#8A6A12'; cc.lineWidth = 1; cc.beginPath(); cc.ellipse(x, y, 4.2, 5.4, 0, 0, TAU); cc.fill(); cc.stroke(); cc.restore(); P.urea(cc, x, y, 2.6, al); }, 16, 0, 1, (age - 4) / 3); });   /* each drop of urine holds urea */
+          /* the followed molecule on the body */
+          var fp = null;
+          if (fb) {
+            fp = B.to(fb.rt.at(fb.u));
+            if (showL) P.co2(c, fp[0], fp[1], 6.2, sf); else if (fb.urine) urineDrop(c, fp[0], fp[1], 5.2, sf); else P.urea(c, fp[0], fp[1], 6.6, sf);
+            ring(c, fp[0], fp[1], 12, sf);
           }
-          if (showE) along(c, B, A.R.faeces, t, 8, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 18, 0, 1, age / 4);
+          /* the windows, each joined to its place; they come in the order of the story, then all stay */
+          /* every pointer first, then every window: a pointer to a lower window never runs over the window above it (on a phone) */
+          var f = LY.f, act = function (s) { return N.st === s ? N.k : null; }, WS = [];
+          function win(R, n, title, at, paint, s) { if (N.built || N.st >= s) WS.push([R, n, title, at, paint, s]); }
+          function wins() {
+            function wa(w) { return N.built ? 1 : seg(N.tau, S0[w[5]], S0[w[5]] + .4); }
+            WS.forEach(function (w) { c.save(); c.globalAlpha *= wa(w); A.callout(c, w[3], w[0]); c.restore(); });
+            WS.forEach(function (w) {
+              var R = w[0];
+              c.save(); c.globalAlpha *= wa(w);
+              A.panel(c, R, function () { var hT = winTitle(c, R, w[1], w[2], f); w[4]({ x: R.x, y: R.y + hT, w: R.w, h: R.h - hT }); });
+              c.restore();
+              if (N.st === w[5] && !N.still && sf > .01) { c.save(); c.globalAlpha *= sf; D.rr(c, R.x - 1.5, R.y - 1.5, R.w + 3, R.h + 3, 13); c.strokeStyle = 'rgba(245,166,35,.9)'; c.lineWidth = 2.4; c.stroke(); c.restore(); }
+            });
+          }
+          if (showL) {
+            win(LY.cell, 1, 'Respiration in a cell forms carbon dioxide', B.to([200, 606]), function (Rr) { co2Cell(c, Rr, f, act(0), t); }, 0);
+            win(LY.alv, 3, 'Carbon dioxide diffuses into an alveolus', B.to([309, 474]), function (Rr) { co2Alv(c, Rr, f, act(2), t); }, 2);
+          } else {
+            win(LY.cell, 1, 'Urea forms in a liver cell', B.to([346, 622]), function (Rr) { ureaCell(c, Rr, f, act(0), t); }, 0);
+            win(LY.plasma, 2, 'Urea is dissolved in the plasma', fp && N.st === 1 ? fp : B.to([402, 540]), function (Rr) { ureaPlasma(c, Rr, f, N.st === 1, t, plasmaLayout(Rr, f)); }, 1);
+            win(LY.kid, 3, 'A kidney removes some of the urea', B.to([352, 706]), function (Rr) { ureaKidney(c, Rr, f, act(2), t); }, 2);
+          }
+          wins();
         });
       },
       labels: function () {
         var L = [];
-        if (!cur || cur === 'lungs') L.push(name(B, 'lu', cur ? 'lungs: carbon dioxide leaves the blood' : 'lungs', [296, 440], 'T'));
-        if (!cur || cur === 'kidneys') L.push(name(B, 'li', cur ? 'liver: urea forms' : 'liver', [340, 620], 'T'));
-        if (cur === 'lungs') L.push(name(B, 'ce', 'cells: carbon dioxide forms', [194, 620], 'B'));
-        /* with the bladder named too, the kidneys are named from the kidney further from it, so both names keep two lines on a small laptop */
-        /* at rest the kidneys are named level from the right, from the upper part of the left kidney (from below, its line ran over
-           the large intestine, named too: audit 5) */
-        if (!cur || cur === 'kidneys') L.push(cur ? name(B, 'ki', 'kidneys: excrete urea, excess water and ions', [330, 700], 'B') : name(B, 'ki', 'kidneys', [460, 655], 'R'));
-        if (cur === 'kidneys') L.push(name(B, 'bl', 'bladder: stores urine', [440, 985], 'B'));
-        if (!cur || cur === 'egest') L.push(name(B, 'co', cur ? 'large intestine: undigested food' : 'large intestine', [318, 870], 'B'));
-        if (cur === 'egest') L.push(name(B, 'an', 'anus: faeces are egested', [416, 1048], 'B'));
-        if (cur === 'lungs') L.push(name(B, 'no', 'expired air', [426, 176], 'T'));
+        if (!STORY[cur] || !LY) return restNames(L);
+        var N = now(), fb = onBody(N), str = fb && fb.str, at = str && NAMEAT[N.S.key][str];
+        /* under the body stand the windows (a phone, a narrow column): a name from below would cross them, so it comes from the side */
+        var side = function (q, sd) { return wide || sd !== 'B' ? sd : q[0] < 421 ? 'L' : 'R'; };
+        if (at) L.push(name(B, 'now', at[0], at[1], side(at[1], at[2])));
+        if (cur === 'lungs') { if (N.st === 3) L.push(name(B, 'no', 'expired air', [426, 176], 'T')); }
+        else { L.push(name(B, 'li', 'liver', [300, 640], 'L')); if (N.st === 3 || N.built) L.push(name(B, 'bl', 'bladder', [432, 985], side([432, 985], 'B'))); }
         return L;
       },
       read: function () {}
     };
-    var V = RV({ scene: scene, fill: true, aria: 'A real body: the lungs, the liver, the kidneys and the bladder, and the large intestine.', barLabel: 'Choose what to follow', liveNames: true,
-      key: { all: [['co2d', 'carbon dioxide'], ['ureaD', 'urea'], ['urineL', 'urine'], ['foodF', 'undigested food']], sets: [['carbon dioxide', 'urea', 'urine']],
-             now: function () { return cur === 'lungs' ? ['carbon dioxide'] : cur === 'kidneys' ? ['urea', 'urine'] : cur === 'egest' ? ['undigested food'] : []; } },
+    /* the opening picture and Egestion: the whole body, as before */
+    function drawRest(c) {
+      var showE = cur === 'egest', age = stillNow() ? 99 : t - since;
+      B.draw(c, [['base', 1]]); B.draw(c, [['lungs', .7]]);
+      B.draw(c, [['heart', .5], ['bigart', .45], ['vc', .45], ['liver', .8], ['stomach', .45], ['gut', showE ? .6 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
+      /* the urinary system lies behind the gut: the gut is drawn see-through, so the kidneys, ureters and bladder show through it;
+         the ureters and the urethra are empty tubes in a tissue colour (js/ex-art.js TISSUE): urine is drawn only where it flows */
+      if (!showE) { B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
+      (GLOW[cur] || []).forEach(function (g) { B.glow(c, g[0], g[1], .2); });
+      if (showE) along(c, B, A.R.faeces, t, 8, function (cc, x, y, al, i) { P.food(cc, x, y, 6, al, i * .9); }, 18, 0, 1, age / 4);
+    }
+    /* at rest the kidneys are named level from the right, from the upper part of the left kidney (from below, its line ran over the
+       large intestine, named too: audit 5) */
+    function restNames(L) {
+      if (!cur) { L.push(name(B, 'lu', 'lungs', [296, 440], 'T')); L.push(name(B, 'li', 'liver', [340, 620], 'T')); L.push(name(B, 'ki', 'kidneys', [460, 655], 'R')); }
+      if (!cur || cur === 'egest') L.push(name(B, 'co', cur ? 'large intestine: undigested food' : 'large intestine', [318, 870], 'B'));
+      if (cur === 'egest') L.push(name(B, 'an', 'anus: faeces are egested', [416, 1048], 'B'));
+      return L;
+    }
+    var V = RV({ scene: scene, fill: true, cls: 'memv--keyleft', aria: 'A real body: the lungs, the liver, the kidneys and the bladder, and the large intestine.', barLabel: 'Choose what to follow', liveNames: true,
+      key: { all: [['co2d', 'carbon dioxide'], ['mito', 'mitochondrion'], ['ureaD', 'urea'], ['rbcD', 'red blood cell'], ['urineL', 'urine'], ['foodF', 'undigested food']],
+             sets: [['carbon dioxide', 'mitochondrion', 'red blood cell'], ['urea', 'red blood cell', 'urine']],
+             now: function () { return cur === 'lungs' ? ['carbon dioxide', 'mitochondrion', 'red blood cell'] : cur === 'kidneys' ? ['urea', 'red blood cell', 'urine'] : cur === 'egest' ? ['undigested food'] : []; } },
       buttons: [['lungs', 'Carbon dioxide'], ['kidneys', 'Urea'], ['egest', 'Egestion']],
+      read: [['r', 'Carbon dioxide:']],
       onButton: function (id) { set(id); ctx.pick(id, { stay: true }); } });
-    function set(id) { if (id !== cur) since = t; cur = id; sync(); }
-    function sync() { pressAll(V, ['lungs', 'kidneys', 'egest'], cur); V.names(); V.paint(); }
+    scene.read = function (pill) {
+      if (!STORY[cur]) { pill('r', ''); return; }
+      var N = now(), S = SAY[N.S.key], fb = onBody(N), lab = cur === 'lungs' ? 'Carbon dioxide:' : 'Urea:';
+      if (N.still) { pill('r', S.still, null, lab); return; }
+      pill('r', N.st === 0 ? S.cell : N.st === 2 ? (cur === 'lungs' ? S.alv : S.kid) : N.st === 3 ? S.out : S[fb && fb.str] || '', null, lab);
+    };
+    function set(id) { if (id !== cur) since = t; cur = id; size(); sync(); }
+    function sync() { pressAll(V, ['lungs', 'kidneys', 'egest'], cur); V.full(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'One real body. Press a button to follow one substance out of the body',
-      credit: BODY_CREDIT + ' Molecules are drawn far larger than they are.',
+      credit: BODY_CREDIT + ' The cells, the kidney and the molecules in the windows are drawn for this lab, far larger than they are; the windows after OpenStax Anatomy and Physiology 2e, Figs. 22.22 and 22.23, CC BY 4.0.',
       focus: function (part) { set(part || null); } };
   });
 
@@ -230,95 +606,7 @@
       focus: function (part) { cur = part || null; sync(); } };
   });
 
-  /* ======================================================================= 3. Urea in the blood */
-  /* a route drawn as a soft path with small chevrons along it, so its way can be followed and its direction read */
-  /* f: how much of the route is drawn yet (0 to 1): it is drawn on in the order the urea flows, along a smoothed line (the
-     animator's review, 5 Dec 2026: it had appeared whole, in straight segments with sharp bends, showing no direction) */
-  function pathOf(c, B, rt, rgb, a, f) {
-    var F = f == null ? 1 : f, pts = [], N = 180;
-    for (var j = 0; j <= N * F; j++) pts.push(B.to(rt.at(j / N)));
-    var sm = pts.map(function (p, j) { var x = 0, y = 0, n = 0; for (var d = -3; d <= 3; d++) { var q = pts[Math.max(0, Math.min(pts.length - 1, j + d))]; x += q[0]; y += q[1]; n++; } return j === 0 || j === pts.length - 1 ? p : [x / n, y / n]; });
-    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-    if (sm.length > 1) [[10, .16], [4, .5]].forEach(function (w) { c.beginPath(); sm.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.strokeStyle = 'rgba(' + rgb + ',' + (w[1] * a) + ')'; c.lineWidth = w[0]; c.stroke(); });
-    c.strokeStyle = 'rgba(' + rgb + ',' + (.9 * a) + ')'; c.lineWidth = 1.8;
-    for (var k = .04; k < Math.min(.98, F); k += .075) {
-      var p = B.to(rt.at(k)), q = B.to(rt.at(Math.min(1, k + .006))), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), e = 5;
-      c.beginPath(); c.moveTo(p[0] - Math.cos(ang - .6) * e, p[1] - Math.sin(ang - .6) * e); c.lineTo(p[0], p[1]); c.lineTo(p[0] - Math.cos(ang + .6) * e, p[1] - Math.sin(ang + .6) * e); c.stroke();
-    }
-    c.restore();
-  }
-  Views.add('ureabody', function (spec, ctx) {
-    var W = 540, H = 600, t = 0, cur = null, since = 0;
-    var WIN = { x0: 230, y0: 400, w: 420, h: 360 }, B = A.Body(WIN, W, H), PN = { x: W * .54, y: H * .4, w: W * .42, h: H * .24 };
-    /* the plasma window: its red cells and its urea placed once, the urea between the cells and clear of the window's name */
-    var WL = null;
-    function winLayout() {
-      var key = Math.round(PN.w) + 'x' + Math.round(PN.h); if (WL && WL.key === key) return WL;
-      var cap = Math.max(11, PN.h * .12) + 12, r = PN.h * .15, rbc = [], n = Math.max(4, Math.round(PN.w / (r * 3.4)));
-      for (var i = 0; i < n; i++) rbc.push({ x: (i + .5) * PN.w / n, y: i % 2 ? PN.h - r - 5 : cap + r + 3, r: r, rot: i * 1.7 });
-      var urea = A.scatter(12, PN.w, PN.h, rbc, PN.h * .07, 11, cap + PN.h * .07, PN.h - PN.h * .07 - 3);
-      if (urea.length < 12) console.error('urea station: only ' + urea.length + ' of 12 urea found room in the plasma window');
-      return (WL = { key: key, rbc: rbc, urea: urea });
-    }
-    var scene = {
-      W: W, H: H, tick: function (dt) { t += dt; },
-      fit: function (a) { W = a ? Math.max(440, Math.round(H * a)) : 540; scene.W = W; B = A.Body(WIN, W, H); PN = { x: W * .54, y: H * .4, w: W * .42, h: H * .24 }; },
-      margins: function () { return [60, Math.max(60, W - B.to([528, 700])[0])]; },
-      draw: function (c) {
-        sc(c, W, H, '#11283C', '#0A1826', function () {
-          /* the heart is drawn whole, over the aorta and the vena cava that pass behind it; the hepatic vein (the only drawn vessel here,
-             from the liver to the vena cava) lies behind the liver */
-          B.draw(c, [['base', .9], ['lungs', .45], ['pulmA', .7], ['pulmV', .7], ['bigart', 1], ['vc', 1], ['heart', 1]]);
-          B.tubes(c, .9, ['hepV']);
-          B.draw(c, [['liver', .75], ['kidneys', .95], ['renal', 1], ['renalV', 1]]);
-          if (cur === 'renal' || cur === 'toxic') B.glow(c, 'kidneys', '255,190,150', .3);
-          if (cur === 'toxic') B.glow(c, 'liver', '255,190,150', .26);
-          /* the route: drawn as a path with its direction, and the urea larger, so its way through the heart and the lungs can be followed */
-          if (cur === 'route') pathOf(c, B, A.R.urea, '244,114,182', 1, global.CircLearn && global.CircLearn.still && global.CircLearn.still() ? 1 : ease(seg(t, since, since + 1.6)));
-          var us = cur === 'route' ? 6.4 : 4.4;
-          along(c, B, A.R.urea, t, 14, function (cc, x, y, al) { P.urea(cc, x, y, us, al); }, 30);
-          /* the renal vein: the same blood, a little less urea (about a tenth is removed in each pass) */
-          along(c, B, A.R.renalOut, t, 2, function (cc, x, y, al) { P.urea(cc, x, y, 4.4, al); }, 14);
-          /* the plasma, magnified: red blood cells, and urea dissolved in the liquid between them */
-          if (cur === 'plasma') A.panel(c, PN, function () {
-            D.plasma(c, PN.x, PN.y, PN.w, PN.h);
-            var Lw = winLayout(), flow = (t * 30) % PN.w;
-            Lw.rbc.forEach(function (q, i) { P.rbc(c, PN.x + ((q.x + flow) % PN.w), PN.y + q.y, q.r, 1, q.rot, i % 2 === 0); });
-            Lw.urea.forEach(function (u) { P.urea(c, PN.x + ((u[0] + flow) % PN.w), PN.y + u[1], PN.h * .07, 1); });
-            /* its name, on the window itself */
-            c.save(); c.font = '600 ' + Math.round(Math.max(11, PN.h * .12)) + 'px Inter, sans-serif'; c.textBaseline = 'top'; var cap = 'blood, magnified', tw = c.measureText(cap).width;
-            c.fillStyle = 'rgba(12,20,30,.78)'; c.fillRect(PN.x + 6, PN.y + 5, tw + 10, Math.max(11, PN.h * .12) + 6); c.fillStyle = '#F2F6FA'; c.fillText(cap, PN.x + 11, PN.y + 8); c.restore();
-          });
-        });
-      },
-      labels: function () {
-        var L = [];
-        if (cur !== 'renal') L.push(name(B, 'li', 'liver', [292, 650], 'B'));
-        if (!cur || cur === 'plasma') L.push(name(B, 'he', 'heart', [470, 505], 'T'));
-        if (cur === 'route') L.push(name(B, 'he', 'heart', [402, 480], 'T'));
-        /* the route: the renal artery named level from the right, from its hilum (from above its line crossed the heart and the liver,
-           from below the renal vein: audits 4 and 5), the vena cava above the kidneys, where the urea's blood flows in it; the aorta
-           is in the read-out, its picture behind the heart here */
-        if (cur === 'route') { L.push(name(B, 'lu', 'lungs', [296, 440], 'T')); L.push(name(B, 'vc', 'vena cava', [404, 680], 'B')); L.push(name(B, 'ra', 'renal artery', [470, 686], 'R')); }
-        if (cur === 'renal') { L.push(name(B, 'ra2', 'renal artery', [470, 686], 'R')); L.push(name(B, 'rv', 'renal vein', [448, 712], 'B')); }
-        if (cur !== 'route' && cur !== 'renal') L.push(name(B, 'ki', cur === 'toxic' ? 'kidneys' : 'kidney', [340, 720], 'B'));
-        return L;
-      }
-    };
-    var V = RV({ scene: scene, fill: true, aria: 'Urea in the blood, from the liver to the kidneys, and the plasma magnified.', barLabel: 'Choose what to show', liveNames: true,
-      key: { all: [['ureaD', 'urea'], ['rbcD', 'red blood cell']], sets: [['urea', 'red blood cell']], now: function () { return cur === 'plasma' ? ['urea', 'red blood cell'] : ['urea']; } },
-      buttons: [['plasma', 'In the plasma'], ['route', 'The route'], ['renal', 'Renal vein'], ['toxic', 'Toxic']],
-      read: [['r', 'Urea:']],
-      onButton: function (id) { since = t; cur = id; ctx.pick(id, { stay: true }); sync(); } });
-    scene.read = function (pill) { pill('r', cur === 'toxic' ? 'excreted by the kidneys as fast as the liver forms it, so its concentration stays low' : cur === 'renal' ? 'less in the renal vein than in the renal artery' : cur === 'route' ? 'liver, hepatic vein, vena cava, heart, lungs, heart, aorta, renal artery, kidney' : 'dissolved in the plasma'); };
-    function sync() { pressAll(V, ['plasma', 'route', 'renal', 'toxic'], cur); V.names(); V.paint(); }
-    return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
-      say: 'Urea in the blood, from the liver to the kidneys',
-      credit: BODY_CREDIT + ' The cells and molecules of the window are drawn for this lab, far larger than they are.',
-      focus: function (part) { cur = part || null; sync(); } };
-  });
-
-  /* ======================================================================= 4. The urinary system, in 3D */
+  /* ======================================================================= 3. The urinary system, in 3D */
   Views.add('uri3d', function (spec, ctx) {
     var root = document.createElement('div'); root.className = 'u3v';
     var bar = document.createElement('div'); bar.className = 'vbar u3v__bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Choose a part');
@@ -341,7 +629,7 @@
       focus: function (part) { set(part || null); } };
   });
 
-  /* ======================================================================= 5. Inside a kidney */
+  /* ======================================================================= 4. Inside a kidney */
   /* Since 6 Dec 2026 (Daniel's "Yes, build it" to the sixth draft): the photograph of the lamb's kidney beside the lab's own
      drawing of a kidney (js/ex-kidney.js), drawn in the photograph's own outline and at its size, so each region of the drawing
      stands where the photograph has it. Cortex, Medulla, Pelvis light that part of the drawing and name it on both. Nephrons moves,
@@ -349,13 +637,28 @@
      the lobe turns upright and grows, and its pyramid's stripes give way to the loops and the collecting ducts they stand for, its
      glomeruli in the cortex (Daniel, of the version before: "you see a lot of dots, but you don't know what those dots are ...
      make the transition much more professional, showing actually that most of the glomerulus are in the cortex, while the medulla
-     is mostly made out of the tubules and the collecting ducts"). Any other button moves back out. */
+     is mostly made out of the tubules and the collecting ducts"). Any other button moves back out.
+     Since 9 Dec 2026 the move goes on (Daniel: "much better ... I like it", but the nephrons and capillaries at the top of the lobe
+     are not drawn well enough to stop on; show the few nephrons briefly, then zoom into ONE well-drawn nephron, with a micrograph
+     of a kidney slide beside it so pupils can find nephrons in a real one: "you decide"). The lobe holds for a moment with one of
+     its nephrons lit; the move carries on into that nephron while the lobe fades, and the lab's own nephron (js/ex-art.js, the
+     drawing of station 6) takes its place, the cortex above its dashed line and the medulla below. Beside it, at the same height,
+     a micrograph of each region (Jpogi, public domain; the pair Dr Mompel agreed on 6 Dec 2026): the glomeruli ringed in the
+     cortex, the tubules and ducts, cut across, ringed in the medulla, where there are no glomeruli. The dashed line runs on
+     between the two micrographs */
   var PHOTO = { src: 'assets/photos/kidney-cut-900.jpg' };
+  /* each micrograph: its file, the middle and width of the part shown (the file's own pixels, 900 x 1209), its rings [x, y, r] and
+     the ring each name points at (measured on the files, 9 Dec 2026) */
+  var MIC = {
+    cortex: { src: 'assets/photos/mic-cortex-900.jpg', title: 'Cortex: micrograph', c: [470, 360], w: 620, ring: [[443, 245, 66], [683, 462, 66]] },
+    medulla: { src: 'assets/photos/mic-medulla-900.jpg', title: 'Medulla: micrograph', c: [420, 640], w: 620, ring: [[240, 632, 48], [515, 640, 40]] } };
   Views.add('kidcut', function (spec, ctx) {
-    var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME;
-    /* zk: 0 the whole kidney, 1 the lobe; ZT: where it is going. With reduced motion, or in a still capture, it is there at once */
-    var zk = 0, ZT = 0, ZDUR = 3.6;
+    var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME, NP = A.nephron(), Lb = X.lobe;
+    /* zk: 0 the whole kidney, 1 the lobe, 2 the one nephron with the micrographs; ZT: where it is going. At the lobe it holds for
+       HOLD seconds, one nephron lit (hold counts them). With reduced motion, or in a still capture, it is there at once */
+    var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 2.6, HOLD = 1.8, hold = 0;
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
+    Object.keys(MIC).forEach(function (id) { var m = MIC[id]; m.img = new Image(); m.img.onload = function () { m.img.ok = true; if (V) V.paint(); }; m.img.src = m.src; });
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
     var PH = { cortex: [.06, .52], medulla: [.28, .52], pelvis: [.50, .52] };
     var LAY = {};
@@ -367,19 +670,77 @@
       LAY.full = { x: gap, y: top, w: W - 2 * gap, h: ch };
       /* the lobe stops short of the picture's sides: its side names stand there */
       LAY.lobe = { x: gap + 112, y: top, w: W - 2 * gap - 224, h: ch };
+      /* the one nephron on the left, the two micrographs in a column on the right, split at the height of the nephron's line between
+         the cortex and the medulla (BY), so each micrograph stands beside its own region */
+      var colW = Math.round(W * .36), nw = W - 3 * gap - colW, ns = Math.min(nw / NP.W, ch / NP.H);
+      LAY.neph = { x: gap + (nw - NP.W * ns) / 2, y: top + (ch - NP.H * ns) / 2, s: ns };
+      var by = LAY.neph.y + NP.BY * ns, mx = W - gap - colW;
+      LAY.by = by; LAY.micC = { x: mx, y: top, w: colW, h: by - 5 - top }; LAY.micM = { x: mx, y: by + 5, w: colW, h: top + ch - by - 5 };
+      [['cortex', LAY.micC], ['medulla', LAY.micM]].forEach(function (q) {
+        var m = MIC[q[0]], R = q[1], k = R.w / m.w, sh = R.h / k;
+        m.R = R; m.k = k; m.sx = Math.max(0, Math.min(900 - m.w, m.c[0] - m.w / 2)); m.sy = Math.max(0, Math.min(1209 - sh, m.c[1] - sh / 2)); m.sh = sh;
+      });
     }
-    function camNow() { return X.cam({ x: LAY.art.ox, y: LAY.art.oy, s: LAY.art.s }, LAY.lobe, zk); }
+    function micPt(id, p) { var m = MIC[id]; return [m.R.x + (p[0] - m.sx) * m.k, m.R.y + (p[1] - m.sy) * m.k]; }
+    function nephPt(p) { var N = LAY.neph; return [N.x + p[0] * N.s, N.y + p[1] * N.s]; }
+    function camNow() { return X.cam({ x: LAY.art.ox, y: LAY.art.oy, s: LAY.art.s }, LAY.lobe, Math.min(1, zk)); }
+    /* a micrograph in its card: the part shown, its rings (amber over a dark edge, so they read on the pale stain), its title on the
+       edge beside the dashed line (the cortex's at its foot, the medulla's at its head), so the names come in from the other edge
+       and their lines cross no words */
+    function mic(c, id) {
+      var m = MIC[id], R = m.R;
+      c.save(); D.rr(c, R.x, R.y, R.w, R.h, 10); c.clip(); c.fillStyle = '#E9DDF0'; c.fillRect(R.x, R.y, R.w, R.h);
+      if (m.img.ok) {
+        c.drawImage(m.img, m.sx, m.sy, m.w, m.sh, R.x, R.y, R.w, R.h);
+        m.ring.forEach(function (r) { var p = micPt(id, r), rr = r[2] * m.k;
+          c.beginPath(); c.arc(p[0], p[1], rr, 0, TAU); c.strokeStyle = 'rgba(20,24,40,.75)'; c.lineWidth = 4.6; c.stroke();
+          c.beginPath(); c.arc(p[0], p[1], rr, 0, TAU); c.strokeStyle = '#F5A623'; c.lineWidth = 2.4; c.stroke(); });
+      }
+      var perUnit = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (global.devicePixelRatio || 1), fs = Math.max(12, Math.min(16, 9.6 / (perUnit || 1))), hT = Math.round(fs + 10);
+      var ty = id === 'cortex' ? R.y + R.h - hT : R.y;
+      c.fillStyle = 'rgba(10,20,32,.84)'; c.fillRect(R.x, ty, R.w, hT);
+      c.fillStyle = '#F2F6FA'; c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(m.title, R.x + 9, ty + hT / 2 + .5);
+      c.restore();
+      c.save(); D.rr(c, R.x, R.y, R.w, R.h, 10); c.strokeStyle = 'rgba(226,232,240,.5)'; c.lineWidth = 1.2; c.stroke(); c.restore();
+    }
+    /* the one nephron, growing a little into its place as the lobe fades, then the micrographs and the line between the regions */
+    function nephStage(c, e2) {
+      var N = LAY.neph, a = seg(e2, .2, .6), am = seg(e2, .7, 1), wN = NP.W * N.s, hN = NP.H * N.s;
+      if (a > .01) {
+        var g = lerp(.82, 1, ease(seg(e2, .15, 1))), gp = nephPt([NP.G.cx, NP.G.cy]), cxm = gp[0], cym = gp[1];   /* it grows about its glomerulus */
+        c.save(); c.globalAlpha *= a; c.translate(cxm, cym); c.scale(g, g); c.translate(-cxm, -cym);
+        D.rr(c, N.x, N.y, wN, hN, 12); c.clip(); c.translate(N.x, N.y); c.scale(N.s, N.s);
+        NP.ground(c, 0, NP.W, .35, false); NP.body(c, {});
+        /* the two words by the dashed line, 9.6 px on any screen (the drawing is small here: the ground's own words, capped for station
+           6's larger picture, would be too small on a phone) */
+        var pu = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (global.devicePixelRatio || 1), fw = Math.max(12, 9.6 / (pu || 1));
+        c.fillStyle = '#CBD5E1'; c.font = '600 ' + fw.toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left';
+        c.textBaseline = 'alphabetic'; c.fillText('cortex', 14, NP.BY - 8); c.textBaseline = 'top'; c.fillText('medulla', 14, NP.BY + 8);
+        c.restore();
+      }
+      if (am > .01) {
+        c.save(); c.globalAlpha *= am; mic(c, 'cortex'); mic(c, 'medulla');
+        c.strokeStyle = 'rgba(226,232,240,.4)'; c.lineWidth = 1; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(N.x + wN, LAY.by); c.lineTo(LAY.micC.x + LAY.micC.w, LAY.by); c.stroke(); c.setLineDash([]);
+        c.restore();
+      }
+    }
     var scene = {
       W: W, H: H,
       tick: function (dt) {
-        if (zk !== ZT) { zk = ZT > zk ? Math.min(ZT, zk + dt / ZDUR) : Math.max(ZT, zk - dt / ZDUR); if (zk === ZT && V) V.names(); }
+        if (zk === ZT) return;
+        if (ZT > zk) {
+          if (zk < 1) zk = Math.min(1, zk + dt / ZDUR);
+          else if (hold < HOLD) hold += dt;                 /* at the lobe: a moment with one nephron lit */
+          else zk = Math.min(ZT, zk + dt / ZDUR2);
+        } else { zk = zk > 1 ? Math.max(1, zk - dt / 1.2) : Math.max(ZT, zk - dt / ZDUR); if (zk <= 1) hold = 0; }
+        if (zk === ZT && V) V.names();
       },
       fit: function (a) { W = a ? Math.max(480, Math.round(H * a)) : 600; scene.W = W; },
       /* at rest, room on the right for the pelvis's name, beside the renal vessels; at the lobe, room for its names on both sides */
-      margins: function () { return zk >= 1 ? [124, 124] : [46, 72]; },
+      margins: function () { return zk >= 2 ? [24, 24] : zk >= 1 ? [124, 124] : [46, 72]; },
       draw: function (c) {
         layout();
-        var k = camNow(), e = k.e, Q = LAY.photo, R = LAY.art, U = LAY.full, g = ease(seg(e, 0, .3));
+        var k = camNow(), e = k.e, Q = LAY.photo, R = LAY.art, U = LAY.full, g = ease(seg(e, 0, .3)), e2 = ease(Math.max(0, zk - 1));
         sc(c, W, H, '#16283A', '#0E1D2E', function () {
           /* the photograph fades as the move begins (a fade, never a sweep: tools/motion-quality.mjs) */
           var pa = 1 - seg(e, 0, .2);
@@ -389,28 +750,36 @@
             c.restore();
           }
           /* the drawing's card widens to the whole picture as the drawing moves into its lobe */
-          var cx0 = lerp(R.x, U.x, g), cw = lerp(R.w, U.w, g);
-          c.save(); D.rr(c, cx0, R.y, cw, R.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(cx0, R.y, cw, R.h);
-          X.scene(c, k, { light: zk === 0 ? cur : null });
-          c.restore();
+          var cx0 = lerp(R.x, U.x, g), cw = lerp(R.w, U.w, g), ca = 1 - seg(e2, .2, .6);
+          if (ca > .01) {
+            c.save(); c.globalAlpha *= ca; D.rr(c, cx0, R.y, cw, R.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(cx0, R.y, cw, R.h);
+            /* past the lobe, the move carries on into the lit nephron (five times larger at the end, faded by then), its glomerulus
+               travelling to where the one nephron's glomerulus stands, so the eye stays on it */
+            if (e2 > 0) {
+              var n = Lb.neph[Lb.trace], pc = k.lobePt(n.gx, n.gy), dc = nephPt([NP.G.cx, NP.G.cy]), f = Math.pow(5, e2);
+              c.translate(lerp(pc[0], dc[0], e2), lerp(pc[1], dc[1], e2)); c.scale(f, f); c.translate(-pc[0], -pc[1]);
+            }
+            X.scene(c, k, zk >= 1 ? { hi: Lb.trace, dim: .85 * (zk > 1 ? 1 : seg(hold, 0, .6)) } : { light: zk === 0 ? cur : null });
+            c.restore();
+          }
+          if (e2 > 0) nephStage(c, e2);
         });
       },
       labels: function () {
         var L = [];
         if (zk !== ZT) return L;   /* no names while it moves: they come when it stops */
         layout();
-        var k = camNow(), lp = k.lobePt, Lb = X.lobe;
+        var k = camNow();
         function at(id, text, p, side) { L.push({ id: id, text: text, x: p[0], y: p[1], side: side }); }
-        if (zk >= 1) {
-          /* the lobe: its own x runs right to left on the screen, so a part on the right is at a negative x */
-          var gl = Lb.neph.reduce(function (b, n) { return !b || n.gy < b.gy || (n.gy === b.gy && n.gx > b.gx) ? n : b; }, null);
-          var sh = Lb.neph.filter(function (n) { return !n.long && n.depth < Lb.DP * .4; }).reduce(function (b, n) { return !b || n.gx < b.gx ? n : b; }, null);
-          at('lc', 'cortex', lp(Lb.H0 + 6, -30), 'L');
-          at('lm', 'medulla', lp(Lb.H0 * .42, Lb.DP * .55), 'L');
-          if (gl) at('lg', 'glomerulus', lp(gl.gx, gl.gy - 4), 'T');
-          if (sh) at('ll', 'loop of the tubule', lp(Lb.cx(sh.gx + sh.side * 7.6, sh.depth), sh.depth + 1.5), 'R');
-          at('ld', 'collecting duct', lp(Lb.cx(Lb.rays[0], Lb.DP * .4), Lb.DP * .4), 'R');
-          at('lp', 'pelvis', lp(0, Lb.DP + 30), 'B');
+        if (zk >= 2) {
+          /* the same part named in the drawing and in the micrograph: the glomerulus in the cortex; in the medulla, the loop and
+             the collecting duct in the drawing, the tubules and ducts cut across in the micrograph */
+          at('ng', 'glomerulus', nephPt([NP.G.cx, NP.G.cy - NP.G.R * .25]), 'T');
+          at('mg', 'glomerulus', micPt('cortex', MIC.cortex.ring[0]), 'T');
+          var lb = NP.TUBE.at(NP.U.bend), du = NP.TUBE.at(.96);
+          at('nl', 'loop of Henle', nephPt([lb[0], lb[1]]), 'B');
+          at('nd', 'collecting duct', nephPt([du[0], du[1]]), 'B');
+          at('mt', 'tubules, cut across', micPt('medulla', MIC.medulla.ring[0]), 'B');
           return L;
         }
         var Q = LAY.photo;
@@ -423,20 +792,20 @@
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons: the glomeruli in the cortex, the loops of the tubules and the collecting ducts in the medulla, and urine leaving the collecting ducts into the pelvis.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons: the glomeruli in the cortex, the loops of the tubules and the collecting ducts in the medulla. One nephron is lit, and the drawing moves into it: one nephron, its glomerulus in the cortex and its loop of Henle and collecting duct in the medulla, beside a micrograph of each region: round glomeruli among the tubules in the cortex; in the medulla, no glomeruli, only tubules and ducts cut across.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['cortex', 'Cortex'], ['medulla', 'Medulla'], ['pelvis', 'Pelvis'], ['nephrons', 'Nephrons']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     function sync() {
-      ZT = cur === 'nephrons' ? 1 : 0; if (V.isStill() || global.__rsFreeze) zk = ZT;
+      ZT = cur === 'nephrons' ? 2 : 0; if (V.isStill() || global.__rsFreeze) { zk = ZT; hold = ZT ? HOLD : 0; }
       pressAll(V, ['cortex', 'medulla', 'pelvis', 'nephrons'], cur); V.names(); V.paint();
     }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'A real lamb’s kidney cut lengthways, and a drawing of a kidney cut the same way',
-      credit: 'Photograph: Jurfeld, Kidney of lamb 6, Wikimedia Commons, CC BY 4.0, cropped. Drawing: drawn for this lab, a human kidney (eight pyramids) in the outline of the photograph, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: only a few are drawn.',
+      credit: 'Photograph: Jurfeld, Kidney of lamb 6, Wikimedia Commons, CC BY 4.0, cropped. Drawing: drawn for this lab, a human kidney (eight pyramids) in the outline of the photograph, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: only a few are drawn. Micrographs: Jpogi, Kidney-Cortex and Kidney-medulla, Wikimedia Commons, public domain, cropped.',
       focus: function (part) { cur = part || null; sync(); } };
   });
 
-  /* ======================================================================= 6. The nephron */
+  /* ======================================================================= 5. The nephron */
   /* Since 6 Dec 2026 the picture is the lab's ONE nephron (js/ex-art.js `nephron`), the same drawing as the station's first animation,
      not Servier's (Daniel: "invest more time to make sure that the nephron drawing is good"; its vessels were red in places and pale
      pink in others). A button lights its own part and names it */
@@ -488,7 +857,7 @@
       focus: function (part) { cur = part || null; sync(); } };
   });
 
-  /* ======================================================================= 7. Plasma, filtrate and urine: equal volumes */
+  /* ======================================================================= 6. Plasma, filtrate and urine: equal volumes */
   /* In equal volumes, in their true proportions (a typical sample): plasma and filtrate the same but for protein; urine with no
      glucose and about 60 times the urea (plasma about 5 mmol per litre, urine about 300). Ions: about the same concentration in
      all three, and far more numerous than glucose or urea: only a few are drawn, the same few in each.
@@ -604,7 +973,7 @@
       focus: function (part) { cur = part || null; sync(); } };
   });
 
-  /* ======================================================================= 8. Dialysis */
+  /* ======================================================================= 7. Dialysis */
   /* Each part shows its own thing (the look of 4 Dec 2026: before, the same drawing for all four):
        why         the patient's blood, magnified: with no working kidneys, urea builds up in it
        machine     the blood's way: out of the arm, through the dialyser in the machine, and back (the red tubes lit)

@@ -381,6 +381,8 @@ p,li,dd,figcaption{text-wrap:pretty}
 .memv__fig > .memv__key li,.memv__fig > .memv__key span,.mf__fig--fill .anikey li,.mf__fig--fill .anikey span{color:#E8EEF4}
 .memv__fig > .memv__key:not(:has(li:not([hidden]))),.mf__fig--fill .anikey:not(:has(li:not([hidden]))){display:none}
 .memv.is-inpic{justify-content:flex-start;gap:5px;padding:6px 8px}
+/* station 1's body: the key at the lower left, over the legs, where the windows at the right leave the picture free (9 Dec 2026) */
+.memv--keyleft .memv__fig > .memv__key{right:auto;left:16px}
 .memv.is-inpic .lb__txt,.mf__fig--fill .lb__txt{fill:#EEF4FA;stroke:#0C1A28;stroke-width:4px;paint-order:stroke}
 .memv.is-inpic .lb__lead,.mf__fig--fill .lb__lead{stroke:#EEF4FA}
 .memv.is-inpic .lb__halo,.mf__fig--fill .lb__halo{stroke:rgba(10,20,30,.72)}

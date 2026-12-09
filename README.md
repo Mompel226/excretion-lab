@@ -6,8 +6,8 @@
 
 [![Open the lab](https://img.shields.io/badge/▶_Open_the_lab-0969DA?style=for-the-badge&logoColor=white)](https://nlcsbiology.com/excretion-lab/)
 
-![8 stations](https://img.shields.io/badge/8-stations-0C6E63)
-![46 questions](https://img.shields.io/badge/46-questions-8A5A0E)
+![7 stations](https://img.shields.io/badge/7-stations-0C6E63)
+![45 questions](https://img.shields.io/badge/45-questions-8A5A0E)
 ![Marks itself](https://img.shields.io/badge/questions-mark_themselves-0B6A8C)
 ![No sign-up](https://img.shields.io/badge/students-no_sign--up_needed-6FA287)
 
@@ -27,13 +27,13 @@ the questions say right or wrong, never the answer.
 
 |  |  |
 |---|---|
-| 🫘 **8 stations** | what is excreted, and where · in the liver: assimilation and deamination · urea in the blood · the urinary system · inside a kidney · the nephron at work · urine: what it contains, and its volume · when kidneys fail: dialysis and a transplant |
-| ✍️ **46 questions** | fill the gaps · multiple choice · put in order · match up · sort into groups · find it on the picture · read a graph · a timed quick check of the nephron |
+| 🫘 **7 stations** | what is excreted, and where (with urea in the blood) · in the liver: assimilation and deamination · the urinary system · inside a kidney · the nephron at work · urine: what it contains, and its volume · when kidneys fail: dialysis and a transplant |
+| ✍️ **45 questions** | fill the gaps · multiple choice · put in order · match up · sort into groups · find it on the picture · read a graph · a timed quick check of the nephron |
 | 🧍 **One real body** | a body from medical scans: follow carbon dioxide to the lungs, urea from the liver to the kidneys, and undigested food to the anus |
-| 🧊 **The urinary system in 3D** | the real kidneys, ureters, bladder, urethra and renal vessels of one measured body: turn it, press a part |
+| 🧊 **The urinary system in 3D** | the real kidneys, ureters, bladder, urethra and renal vessels of one measured body, under its whole rib cage: turn it, press a part |
 | 🔪 **A real kidney** | a lamb's kidney cut lengthways, as in the dissection, beside a drawing of the same cut: cortex, medulla, pelvis |
-| 🎬 **Nine animations** | excreted or egested? · amino acids in the liver · from the liver to the kidneys · follow the urine · from a kidney to a nephron · the parts of a nephron · the nephron at work · more water, less water · dialysis |
-| 🔢 **Every particle counted** | in the nephron, 6 glucose are filtered and all 6 reabsorbed; of 10 urea, 4 diffuse back and 6 stay; the three liquids are compared in equal volumes |
+| 🎬 **Eight animations** | excreted or egested? · amino acids in the liver · from the liver to the kidneys · follow the urine · from a kidney to a nephron · the nephron at work · more water, less water · dialysis |
+| 🔢 **Every particle counted** | in the liver, 5 amino acids join into a protein and 2 form 1 urea; in the nephron, each part's wall is magnified, with what crosses it into the blood; the three liquids are compared in equal volumes |
 | 📖 **A shared glossary** | one wording per term, the same in every lab; press 한국어, 中文 or 日本語 to see each word's name in Korean, Chinese or Japanese (the definitions stay in English) |
 | 🎓 **IB and beyond, your choice** | a switch at the top of every station's Learn tab, *Show IB and beyond the syllabus*: on the first time a pupil opens the lab; turned off, it hides the IB lines and the ideas beyond the IGCSE syllabus |
 | 📜 **Older syllabus, marked** | dialysis and transplants were in the 0610 syllabus until 2022: past papers ask them, so the last station teaches them, marked "older syllabus · until 2022" |
@@ -58,9 +58,9 @@ osmosis and active transport in the [Membrane Lab](https://nlcsbiology.com/membr
 <br>
 
 **Real pictures.** The body is one real human body, measured by medical scanners and published as BodyParts3D, and so are the
-3D kidneys, ureters, bladder and vessels. The kidney cut lengthways is a real lamb's kidney, and beside it a drawing of a
-kidney made for this lab in that kidney's own outline, which moves into one part of it to show where the nephrons are. Two real
-micrographs show the cortex and the medulla under a microscope. The drawing of the dialysis machine is Servier Medical Art's. The nephron is drawn for this lab, one drawing in every station, with one rule for
+3D kidneys, ureters, bladder, vessels and bones. The kidney cut lengthways is a real lamb's kidney, and beside it a drawing of a
+kidney made for this lab in that kidney's own outline, which moves into one part of it to show where the nephrons are, then into one
+nephron. Two real micrographs show the cortex and the medulla under a microscope, beside that nephron. The drawing of the dialysis machine is Servier Medical Art's. The nephron is drawn for this lab, one drawing in every station, with one rule for
 its colours: blood is red in the arterioles and the capillaries, and blue only in the vein. The particles are drawn for this lab, so that one substance always
 looks the same: urea a pink diamond, glucose an amber ring, ions small silver dots, an amino acid a green bead whose pink knob is
 its amino group (a protein, a chain of them, keeps every knob: only deamination takes one off). What is drawn for the lab is drawn

@@ -53,8 +53,8 @@ export function mount(fig, opts) {
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-3, 5, 6); scene.add(key);
   const rim = new THREE.DirectionalLight(0xfff0e6, .6); rim.position.set(4, 2, -3); scene.add(rim);
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 100);
-  cam.position.set(0, .15, 11);
-  const ctl = new OrbitControls(cam, canvas); ctl.enablePan = false; ctl.enableDamping = !still; ctl.minDistance = 6; ctl.maxDistance = 16; ctl.target.set(0, .15, 0);
+  cam.position.set(0, 1.2, 11);
+  const ctl = new OrbitControls(cam, canvas); ctl.enablePan = false; ctl.enableDamping = !still; ctl.minDistance = 6; ctl.maxDistance = 22; ctl.target.set(0, 1.2, 0);
   /* it turns all the way round, but never over the top or under the feet (docs/PICTURE-STANDARD.md, H: the 3D designer, 5 Dec 2026) */
   ctl.minPolarAngle = .35; ctl.maxPolarAngle = Math.PI - .35;
   /* once it has been turned, one press brings it back to the first view, gently (at once with Reduce motion) */
@@ -67,7 +67,7 @@ export function mount(fig, opts) {
     fly = { from: cam.position.clone(), to, t0: performance.now() }; dirty = true;
   });
   ctl.addEventListener('start', () => { chip.classList.add('is-used'); front.hidden = false; fly = null; });
-  const meshes = [], byId = {}, FADE = new Map(), FIT_H = 5.3;   /* the system's height and a margin, in model units (the urethra had run off the frame) */
+  const meshes = [], byId = {}, FADE = new Map(), FIT_H = 7.9;   /* from the first thoracic vertebra to the end of the urethra, and a margin, in model units (5.3 until the whole rib cage came in, 9 Dec 2026: the urethra had run off the frame) */
   let lit = null, running = false, raf = 0, dirty = true, ready = false, fadeT0 = 0, fading = false;
   loadModel().then(([meta, buf]) => {
     meta.parts.forEach((p) => {
@@ -154,7 +154,7 @@ export function mount(fig, opts) {
   function size() {
     const r = wrap.getBoundingClientRect(); if (!r.width || !r.height) return false;
     renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height;
-    /* the whole system fills the picture: from the top of the kidneys to the end of the urethra */
+    /* the whole model fills the picture: from the top of the rib cage to the end of the urethra */
     const fitH = FIT_H, fov = cam.fov * Math.PI / 180, dist = (fitH / 2) / Math.tan(fov / 2) / Math.min(1, cam.aspect * 1.05);
     if (!size.done) { cam.position.setLength(dist); size.done = true; }
     cam.updateProjectionMatrix(); return true;

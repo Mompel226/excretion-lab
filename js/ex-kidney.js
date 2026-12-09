@@ -336,6 +336,9 @@
   }
 
   global.ExKidney = { FRAME: FRAME, draw: draw, lobe: LOBE, cam: cam, scene: scene, pyr: pyr,
+    /* the renal artery and vein from outside the hilum inwards, and the ureter's middle line from the pelvis down: the ways a
+       particle takes in station 1's kidney window (9 Dec 2026) */
+    ways: { artIn: VES.artIn, veinIn: VES.veinIn, ureter: [[500, 492], [536, 496], [592, 518], [650, 580], [696, 660], [722, 760], [736, 880], [742, 1010]] },
     /* places to name, in the kidney's own units: a point in each part, chosen so that a name's line reaches it crossing nothing
        it should not */
     spot: { cortex: onNormal(O.at(O.near([20, 520])), TC / 2, 0), ureter: [736, 900],
