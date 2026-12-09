@@ -147,6 +147,98 @@
     veinL: { w: [3.4, 7] }, veinR: { w: [3.4, 7] }, artL: { w: [6.4, 3.2] }, artR: { w: [6.4, 3.2] }, brachio: { w: [7, 7] }
   };
 
+  /* ======================================================================= the way a substance takes */
+  /* A list of the structures a substance passes, the one it is in now lit (Daniel, 9 Dec 2026: "to the right of the human being ...
+     see the pathway of the urea ... a good opportunity to recap on structures that the students should know"; "for left side of the
+     heart and right side, maybe you can mention the atria and ventricles ... as well as the valves, atrioventricular, as well as the
+     semilunar valves ... for everything that has a pathway ... state the pathway"). Used by every film and picture that moves a
+     substance round the body.
+       way(c, o)   o.title; o.items: strings, one ending in ':' a heading of the items under it (the side of the heart); o.cur: the
+                   index of the item now (fractional: the light passes between two); o.a: strength; o.box {x0, x1, y0, y1}; o.rows: true
+                   for rows (a band under a picture on a phone), else a column. Its words stay 9.6 px on any screen
+       wayH(o, fs, width)   the height the rows need */
+  function wayFs(c) { var pu = (c.getTransform ? Math.abs(c.getTransform().a) : 1) / (global.devicePixelRatio || 1); return Math.max(11, 9.6 / (pu || 1)); }
+  function wayChips(c, fs, items) {
+    return items.map(function (s) {
+      var head = /:$/.test(s); c.font = (head ? 'italic 600 ' + (fs * .9).toFixed(1) : '600 ' + fs.toFixed(1)) + 'px Inter, sans-serif';
+      return { s: s, head: head, w: c.measureText(s).width + (head ? 2 : fs * .9) };
+    });
+  }
+  function wayRows(list, x0, x1, gap) {
+    var rows = [[]], x = x0;
+    list.forEach(function (q) { if (rows[rows.length - 1].length && x + q.w > x1) { rows.push([]); x = x0; } rows[rows.length - 1].push(q); x += q.w + gap; });
+    return rows;
+  }
+  function wayH(o, fs, width) {
+    var cv = document.createElement('canvas').getContext('2d'), rows = wayRows(wayChips(cv, fs, o.items), 0, width, fs * 1.6);
+    return Math.round(fs * 2.2 + rows.length * fs * 2.1 + 10);
+  }
+  function way(c, o) {
+    var a = o.a == null ? 1 : o.a; if (a <= .01) return;
+    var fs = o.fs || wayFs(c), list = wayChips(c, fs, o.items), ch = fs * 1.5, X = o.box, cur = o.cur;
+    c.save(); c.globalAlpha *= a; c.textBaseline = 'middle';
+    function chip(q, x, y, i) {
+      if (q.head) { c.font = 'italic 600 ' + (fs * .9).toFixed(1) + 'px Inter, sans-serif'; c.fillStyle = '#AFC0D4'; c.textAlign = 'left'; c.fillText(q.s, x, y + .5); return; }
+      var now = Math.max(0, 1 - Math.abs(i - cur)), done = i < cur;
+      c.fillStyle = now > .02 ? 'rgba(245,166,35,' + (.25 + .7 * now).toFixed(3) + ')' : done ? 'rgba(226,232,240,.16)' : 'rgba(12,24,38,.7)';
+      D.rr(c, x, y - ch / 2, q.w, ch, ch * .3); c.fill();
+      c.strokeStyle = now > .02 ? 'rgba(245,166,35,.95)' : done ? 'rgba(226,232,240,.4)' : 'rgba(148,163,184,.35)'; c.lineWidth = 1; c.stroke();
+      c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.fillStyle = now > .5 ? '#1B1305' : done || now > .02 ? '#E8EEF4' : '#8796AA'; c.textAlign = 'left'; c.fillText(q.s, x + fs * .45, y + .5);
+    }
+    function arrow(x0, y0, x1, y1) { var an = Math.atan2(y1 - y0, x1 - x0); c.strokeStyle = 'rgba(203,213,225,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x1 - 4 * Math.cos(an - .5), y1 - 4 * Math.sin(an - .5)); c.moveTo(x1, y1); c.lineTo(x1 - 4 * Math.cos(an + .5), y1 - 4 * Math.sin(an + .5)); c.stroke(); }
+    c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.fillStyle = '#CBD5E1';
+    if (!o.rows) {
+      /* a column, its chips centred; a heading stands at the left of the chips under it */
+      var cx = (X.x0 + X.x1) / 2, n = list.length, st = Math.min(ch + fs * 1.3, (X.y1 - X.y0 - fs * 1.6) / n), yy = X.y0 + fs * 1.6 + st / 2;
+      c.textAlign = 'center'; c.fillText(o.title, cx, X.y0 + fs * .5);
+      list.forEach(function (q, i) {
+        var y = yy + i * st, x = q.head ? X.x0 + 2 : cx - q.w / 2; chip(q, x, y, i);
+        if (i + 1 < n && !q.head) arrow(cx, y + ch / 2 + 1, cx, y + st - (list[i + 1].head ? fs * .6 : ch / 2) - 1);
+      });
+    } else {
+      /* rows: each chip followed by an arrow, a heading before its chips */
+      var gap = fs * 1.6, rows = wayRows(list, X.x0, X.x1, gap), i = 0;
+      c.textAlign = 'left'; c.fillText(o.title, X.x0, X.y0 + fs * .5);
+      rows.forEach(function (r, ri) {
+        var y = X.y0 + fs * 1.5 + ri * fs * 2.1 + ch / 2, x = X.x0;
+        r.forEach(function (q, k) { chip(q, x, y, i); if (k + 1 < r.length && !q.head) arrow(x + q.w + 3, y, x + q.w + gap - 3, y); x += q.w + (q.head ? fs * .5 : gap); i++; });
+      });
+    }
+    c.restore();
+  }
+  /* where a route's parts send the way's light: o.at[part] is an item's index, or [first, last] for a part that passes several items
+     in turn (the heart: atrium, valve, ventricle, valve); parts from partsAt */
+  function wayCur(at, parts, fallback) {
+    var cur = fallback;
+    parts.forEach(function (q) { var m = at[q.nm]; if (m == null || q.now <= .5) return; cur = Array.isArray(m) ? m[0] + (m[1] - m[0]) * q.frac : m; });
+    return cur;
+  }
+  /* the parts of a route at a point u: each part's strength now (1 in it, crossing over 3 % of the route at its ends), after it (1 once
+     passed), and how far through it the point is */
+  function partsAt(rt, u) {
+    var P = rt.marks.parts, out = [], seen = {}, du = .03;
+    P.forEach(function (q, i) {
+      var s0 = q[1], s1 = i + 1 < P.length ? P[i + 1][1] : 1.02, nm = seen[q[0]] ? q[0] + '2' : q[0]; seen[q[0]] = 1;
+      out.push({ nm: nm, now: D.clamp((u - s0) / du + .5) * D.clamp((s1 - u) / du + .5), done: D.clamp((u - s1) / du + .5), frac: D.clamp((u - s0) / Math.max(1e-6, s1 - s0)) });
+    });
+    return out;
+  }
+  /* a name for a moment, on a dark ground, with a line to what it names (Daniel, 9 Dec 2026: "label for a moment the amino acid and say
+     the pink is the amino group ... a lot of the students are not going to look down. They're going to look at whatever is moving").
+     (x, y): the middle of its words; (tx, ty): the point it names; a: strength. Its words stay 9.6 px on any screen */
+  function callTag(c, text, x, y, tx, ty, a, col) {
+    if (a <= .01) return;
+    var fs = wayFs(c); c.save(); c.globalAlpha *= a; c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif';
+    var w = c.measureText(text).width + fs * .8, h = fs * 1.55, bx = x - w / 2, by = y - h / 2;
+    c.strokeStyle = 'rgba(255,243,196,.9)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(Math.max(bx, Math.min(bx + w, tx)), ty < by ? by : by + h); c.lineTo(tx, ty); c.stroke();
+    c.beginPath(); c.arc(tx, ty, 1.8, 0, TAU); c.fillStyle = '#FFF3C4'; c.fill();
+    c.fillStyle = 'rgba(8,16,26,.88)'; D.rr(c, bx, by, w, h, fs * .3); c.fill();
+    c.fillStyle = col || '#F2F6FA'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + .5); c.restore();
+  }
+  /* the heart, as the syllabus names it on each side */
+  var HEART_R = ['right side of the heart:', 'right atrium', 'atrioventricular valve', 'right ventricle', 'semilunar valve'];
+  var HEART_L = ['left side of the heart:', 'left atrium', 'atrioventricular valve', 'left ventricle', 'semilunar valve'];
+
   /* ======================================================================= small things */
   function spark(c, x, y, s, a) {
     if (a <= .01) return;
@@ -318,7 +410,9 @@
     var b = breath(t), rt = R.breathOut, U0 = [.02, .075, .16, .205, .3], SIDE = [-.9, .8, -.2, 1, -.7];
     for (var i = 0; i < 5; i++) {
       var u = U0[i] + b.out * 1.3; if (u >= 1) continue;
-      var a = b.out > 0 ? Math.min(1, (1 - u) * 14) : seg(b.into, .15 + i * .12, .45 + i * .12), p = B.to(rt.at(u)), q = B.to(rt.at(Math.min(1, u + .01)));
+      /* only while breathing out: each comes in softly as the lungs start to empty and leaves with the air (Daniel, 9 Dec 2026: "when the
+         lungs ... are compressing, that's when the air should leave"; they had stood in the airway while the lungs filled) */
+      var a = b.out > 0 ? Math.min(1, b.out * 8, (1 - u) * 14) : 0, p = B.to(rt.at(u)), q = B.to(rt.at(Math.min(1, u + .01)));
       var dx = q[0] - p[0], dy = q[1] - p[1], dl = Math.hypot(dx, dy) || 1, w = 3.2 * B.k * SIDE[i];
       p = [p[0] - dy / dl * w, p[1] + dx / dl * w];
       if (occ) occ.push(p);
@@ -556,5 +650,6 @@
 
 
   global.ExArt = { Body: Body, onBody: onBody, R: R, EXTRA: EXTRA, spark: spark, panel: panel, callout: callout, scatter: scatter, TISSUE: TISSUE,
+    callTag: callTag, way: way, wayH: wayH, wayFs: wayFs, wayCur: wayCur, partsAt: partsAt, HEART_R: HEART_R, HEART_L: HEART_L,
     liverCell: liverCell, bodyCell: bodyCell, poreMembrane: poreMembrane, channel: channel, vessel: vessel, breath: breath, lungs: lungs, puff: puff, nephron: nephron };
 })(window);

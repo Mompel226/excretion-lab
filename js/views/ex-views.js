@@ -316,22 +316,40 @@
     };
     /* the size of the picture and the place of its windows: on a laptop the body at the left and the windows in a column at the
        right; in a narrow column and on a phone the windows under the body */
+    /* the way each story's molecule takes, beside its windows (on a phone, under them): js/ex-art.js `way` (Daniel, 9 Dec 2026: "for
+       everything that has a pathway ... state the pathway"; the heart with its atria, ventricles and valves) */
+    var WAYP = {
+      lungs: { title: 'Carbon dioxide: its way out', items: ['a body cell', 'a vein', 'vena cava'].concat(A.HEART_R, ['pulmonary artery', 'lungs: alveoli', 'bronchus, trachea', 'expired air']),
+        at: { vein: 1, 'vena cava': 2, heart: [4, 7], 'pulmonary artery': 8, alveolus: 9, bronchi: 10, trachea: 10, out: 11 } },
+      kidneys: { title: 'Urea: its way to the kidneys', items: ['a liver cell', 'hepatic vein', 'vena cava'].concat(A.HEART_R, ['pulmonary artery', 'lungs', 'pulmonary vein'], A.HEART_L, ['aorta', 'renal artery', 'kidney', 'ureter', 'bladder']),
+        at: { 'hepatic vein': 1, 'vena cava': 2, heart: [4, 7], 'pulmonary artery': 8, lungs: 9, 'pulmonary vein': 10, heart2: [12, 15], aorta: 16, 'renal artery': 17, kidney: 18 } }
+    };
+    function wayNow(N, fb) {
+      var Wp = WAYP[cur], c0 = function (d) { return fb && fb.rt && fb.rt.marks && fb.rt.marks.parts ? A.wayCur(Wp.at, A.partsAt(fb.rt, fb.u), d) : d; };
+      if (cur === 'lungs') return N.st === 0 ? 0 : N.st === 1 ? c0(1) : N.st === 2 ? 9 : c0(10);
+      return N.st === 0 ? 0 : N.st === 1 ? (fb && fb.hk > .5 ? 9 : c0(1)) : N.st === 2 ? 18 : N.k < .5 ? 19 : 20;
+    }
     function size() {
-      var S = STORY[cur], gap = 8, i;
+      var S = STORY[cur], gap = 8, i, WP = WAYP[cur], wfs, wh;
       PL = null; wide = false; LY = null;
       if (!S) { H = 640; W = fitA ? Math.max(420, Math.round(H * fitA)) : 520; B = A.Body(REST, W, H); }
       else if (fitA >= .8) {
         wide = true; H = 640; W = Math.round(H * fitA);
-        var x0 = Math.round(W * .5), ww = W - x0 - 8, top = 8, avail = H - 2 * top - gap * (S.n - 1), y = top, f = Math.max(11, Math.min(13, ww / 24));
+        var x0 = Math.round(W * .5), ww = W - x0 - 8, top = 8;
+        wfs = 11; wh = A.wayH(WP, wfs, ww);
+        var avail = H - 2 * top - gap * S.n - wh, y = top, f = Math.max(11, Math.min(13, ww / 24));
         B = A.Body(S.win, x0 - 6, H);
         LY = { f: f, x0: x0, P: [] }; for (i = 0; i < S.n; i++) { LY.P.push({ x: x0, y: y, w: ww, h: avail * S.wt[i] }); y += avail * S.wt[i] + gap; }
+        LY.way = { x0: x0, x1: W - 8, y0: H - top - wh, y1: H - top }; LY.wfs = wfs;
       } else {
         W = fitA ? 520 : 440;
         var fN = 13, whN = (fitA ? 170 : 150) * S.n, bh = Math.min(fitA ? 520 : 470, W * S.winN.h / S.winN.w), yN = bh + 4;
-        H = Math.round(bh + whN + S.n * gap + 4);
+        wfs = Math.max(11, 9.6 * W / 343); wh = A.wayH(WP, wfs, W - 16);
+        H = Math.round(bh + whN + S.n * gap + 4 + wh + gap);
         if (fitA) H = Math.max(H, Math.round(W / fitA));
         B = A.Body(S.winN, W, bh);
         LY = { f: fN, x0: W, P: [] }; for (i = 0; i < S.n; i++) { LY.P.push({ x: 8, y: yN, w: W - 16, h: whN * S.wt[i] }); yN += whN * S.wt[i] + gap; }
+        LY.way = { x0: 8, x1: W - 8, y0: yN + 2, y1: yN + 2 + wh }; LY.wfs = wfs;
       }
       if (LY) { if (cur === 'lungs') { LY.alv = LY.P[0]; LY.cell = LY.P[1]; } else { LY.cell = LY.P[0]; LY.plasma = LY.P[1]; LY.kid = LY.P[2]; } }
       scene.W = W; scene.H = H;
@@ -391,8 +409,11 @@
           B.draw(c, [['base', 1]]);
           if (showL) { A.lungs(c, B, A.breath(N.tau - 10).v, on('lungs', .55), lerp(.3, 1, Math.max(litA('airways'), N.st === 3 ? sf : 0))); B.draw(c, [['pulmA', .2]]); }
           else B.draw(c, [['lungs', on('lungs', .36)], ['pulmA', .2], ['pulmV', .2]]);
-          B.draw(c, [['bigart', .16], ['vc', .26], ['heart', .38], ['liver', showL ? .28 : .85], ['stomach', .18], ['gut', .12], ['colon', .12]]);
-          if (!showL) { B.draw(c, [['renal', .3]]); B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', .95], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
+          var g0 = N.still ? (N.st === 0 ? 1 : 0) : 1 - seg(N.tau, S0[1] - .3, S0[1]) + seg(N.tau, N.S.T - .3, N.S.T), g2 = N.still ? (N.st >= 2 ? 1 : 0) : seg(N.tau, S0[2], S0[2] + .3) * (1 - seg(N.tau, N.S.T - .3, N.S.T));
+          /* every organ faint but the one the story is at (Daniel, 9 Dec 2026, and tools/lit-audit.mjs): the liver while urea forms, the urinary
+             organs from when the urea reaches the kidneys */
+          B.draw(c, [['bigart', .16], ['vc', .26], ['heart', .38], ['liver', showL ? .2 : lerp(.2, .9, g0)], ['stomach', .15], ['gut', .1], ['colon', .1]]);
+          if (!showL) { var gk = lerp(.18, 1, g2); B.draw(c, [['renal', .3]]); B.draw(c, [['ureters', gk]]); B.paint(c, 'ureters', A.TISSUE, .92 * gk); B.draw(c, [['kidneys', lerp(.2, .95, g2)], ['bladder', lerp(.18, .95, g2)], ['urethra', lerp(.15, .9, g2)]]); B.paint(c, 'urethra', A.TISSUE, .9 * lerp(.15, .9, g2)); }
           else B.draw(c, [['kidneys', .25]]);
           B.tubes(c, lerp(.35, 1, litA('tube')), [showL ? 'veinL' : 'hepV']);
           LITS.forEach(function (q) {
@@ -405,7 +426,6 @@
             B.glow(c, lit[0], '255,236,200', .3 * la);
             c.restore();
           });
-          var g0 = N.still ? (N.st === 0 ? 1 : 0) : 1 - seg(N.tau, S0[1] - .3, S0[1]) + seg(N.tau, N.S.T - .3, N.S.T), g2 = N.still ? (N.st >= 2 ? 1 : 0) : seg(N.tau, S0[2], S0[2] + .3) * (1 - seg(N.tau, N.S.T - .3, N.S.T));
           if (!showL && g0 > .01) B.glow(c, 'liver', '255,196,150', .22 * g0);
           if (!showL && g2 > .01) GLOW.kidneys.forEach(function (g) { B.glow(c, g[0], g[1], .14 * g2); });
           /* the other molecules, smaller and fainter, on the whole way, once the followed one has gone the whole way: it happens all
@@ -450,6 +470,8 @@
             win(LY.kid, 3, 'A kidney removes some of the urea', B.to([352, 706]), function (Rr) { ureaKidney(c, Rr, f, act(2), t); }, 2);
           }
           wins();
+          /* the way, the structure the molecule is in now lit */
+          A.way(c, { title: WAYP[cur].title, items: WAYP[cur].items, cur: wayNow(N, fb), box: LY.way, rows: true, fs: LY.wfs });
         });
       },
       labels: function () {
@@ -468,8 +490,9 @@
     /* the opening picture and Egestion: the whole body, as before */
     function drawRest(c) {
       var showE = cur === 'egest', age = stillNow() ? 99 : t - since;
-      B.draw(c, [['base', 1]]); B.draw(c, [['lungs', .7]]);
-      B.draw(c, [['heart', .5], ['bigart', .45], ['vc', .45], ['liver', .8], ['stomach', .45], ['gut', showE ? .6 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
+      B.draw(c, [['base', 1]]); B.draw(c, [['lungs', showE ? .25 : .7]]);
+      /* Egestion: the large intestine lit and the small intestine before it; every other organ faint (Daniel, 9 Dec 2026) */
+      B.draw(c, [['heart', showE ? .2 : .5], ['bigart', showE ? .15 : .45], ['vc', showE ? .15 : .45], ['liver', showE ? .2 : .8], ['stomach', showE ? .2 : .45], ['gut', showE ? .45 : .26], ['colon', showE ? 1 : cur ? .32 : .6]]);
       /* the urinary system lies behind the gut: the gut is drawn see-through, so the kidneys, ureters and bladder show through it;
          the ureters and the urethra are empty tubes in a tissue colour (js/ex-art.js TISSUE): urine is drawn only where it flows */
       if (!showE) { B.draw(c, [['ureters', 1]]); B.paint(c, 'ureters', A.TISSUE, .92); B.draw(c, [['kidneys', 1], ['bladder', .95], ['urethra', .95]]); B.paint(c, 'urethra', A.TISSUE, .9); }
@@ -514,11 +537,11 @@
     return { cx: X + Wd * .45, cy: Y + Ht * .58, rx: Wd * .4, ry: Ht * .34, blood: Y + Ht * .11 };
   }
   Views.add('liverbody', function (spec, ctx) {
-    var W = 560, H = 560, t = 0, cur = null;
-    var WIN = { x0: 236, y0: 500, w: 360, h: 500 }, B = A.Body(WIN, W * .5, H), PN = { x: W * .5, y: 40, w: W * .47, h: H * .56 };   /* the key stands below the window */
+    var W = 560, H = 560, t = 0, cur = null, pressT = -99;   /* pressT: when a button was last pressed (the amino acid's name shows for a moment) */
+    var WIN = { x0: 236, y0: 500, w: 360, h: 500 }, B = A.Body(WIN, W * .5, H), PN = { x: W * .5, y: 40, w: W * .47, h: H * .5 };   /* the key stands below the window */
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
-      fit: function (a) { W = a ? Math.max(460, Math.round(H * a)) : 560; scene.W = W; B = A.Body(WIN, W * .5, H); PN = { x: W * .5, y: 40, w: W * .47, h: H * .56 }; },
+      fit: function (a) { W = a ? Math.max(460, Math.round(H * a)) : 560; scene.W = W; B = A.Body(WIN, W * .5, H); PN = { x: W * .5, y: 40, w: W * .47, h: H * .5 }; },
       /* the vein's name stands just right of it, its words short of the window */
       margins: function () { var x0 = B.to([403, 689])[0] + 10; return [60, W - x0, Math.max(50, PN.x - 8 - (x0 + 13))]; },
       draw: function (c) {
@@ -527,6 +550,15 @@
           B.tubes(c, 1);
           if (cur === 'portal' || !cur) { B.glow(c, 'liver', '255,190,150', .15); }
           along(c, B, A.R.portal, t, 6, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al, -.8 + i); }, 22);
+          /* deamination: the urea it forms leaves the liver in the hepatic vein, towards the vena cava and the heart (Daniel, 9 Dec 2026:
+             "you're getting amino acids and then urea is basically leaving"); it leaves across the picture's top edge */
+          if (cur === 'deam') along(c, B, A.R.urea, t, 4, function (cc, x, y, al) { P.urea(cc, x, y, 5.4, al); }, 16, 0, .12);
+          /* the way the amino acids take, under the window, and in Deamination the urea's way out (Daniel, 9 Dec 2026: "for everything that has
+             a pathway ... state the pathway") */
+          /* one list, short, so the key under it never covers it (tools/space-check.mjs at 1280 px): in Deamination it goes on with the urea */
+          var wb = { x0: PN.x, x1: PN.x + PN.w, y0: PN.y + PN.h + 12, y1: H - 8 };
+          if (cur === 'deam') A.way(c, { title: 'Amino acids in, urea out', items: ['small intestine', 'hepatic portal vein', 'a liver cell', 'hepatic vein', 'vena cava'], cur: 3, rows: true, box: wb });
+          else A.way(c, { title: 'Amino acids: their way to the liver', items: ['small intestine', 'hepatic portal vein', 'liver', 'a liver cell'], cur: cur && cur !== 'portal' ? 3 : 1, rows: true, box: wb });
           /* the window into one liver cell */
           var a = B.to([352, 628]); A.callout(c, a, PN);
           A.panel(c, PN, function () {
@@ -540,6 +572,14 @@
                 /* their paths keep left of the nucleus (at 0.87 of the window: one had crossed it, 5 Dec 2026) */
                 var ka = (t * .22 + a0 / 6) % 1, xa = PN.x + PN.w * (.14 + (a0 % 3) * .22 + (a0 > 2 ? .08 : 0)), ya = lerp(L.blood, L.cy + L.ry * .5, ease(ka));
                 P.amino(c, xa, ya, s * .8, Math.min(1, ka * 8, (1 - ka) * 8), -1.2);
+              }
+              /* for a moment after the press, one amino acid held still and named, and its pink amino group (Daniel, 9 Dec 2026) */
+              var la = stillNow() ? 1 : Math.min(seg(t - pressT, .2, .6), 1 - seg(t - pressT, 4.6, 5.2));
+              if (la > .01) {
+                var hx = PN.x + PN.w * .62, hy = L.cy - L.ry * .15, kx = hx + Math.cos(-1.2) * s * .84, ky = hy + Math.sin(-1.2) * s * .84;
+                P.amino(c, hx, hy, s * .8, la, -1.2);
+                A.callTag(c, 'amino acid', hx - s * 3.4, hy + s * 2.6, hx - s * .5, hy + s * .5, la);
+                A.callTag(c, 'pink: the amino group', hx + s * .4, hy - s * 3.2, kx, ky - s * .3, la, '#FFC2DC');
               }
             }
             /* assimilation: five amino acids join into a chain, which folds and leaves as a protein, lying flat in the plasma. Each keeps its
@@ -590,6 +630,7 @@
         /* the vein named level from its stretch between the liver and the intestine, the one place where a line to it crosses neither
            (audit 5: from above, its line ran over the liver) */
         var L = [name(B, 'li', 'liver', [330, 600], 'T'), name(B, 'gut', 'small intestine', [450, 880], 'B'), name(B, 'pv', 'hepatic portal vein', [403, 689], 'R')];
+        if (cur === 'deam') L.push(name(B, 'hv', 'hepatic vein', [402, 548], 'R'));   /* where the urea leaves the liver */
         L.push({ id: 'bp', text: 'blood plasma', x: PN.x + PN.w * .84, y: PN.y + PN.h * .06, side: 'T' });   /* at the right end: clear of the protein, whose beads are the amino acids' size */
         return L;
       }
@@ -598,7 +639,7 @@
       key: { all: [['amino', 'amino acid (pink: its amino group)'], ['protein', 'protein'], ['deam', 'the rest of an amino acid'], ['ammonia', 'amino group, removed (ammonia)'], ['co2d', 'carbon dioxide'], ['ureaD', 'urea'], ['h2o', 'water']], sets: [['amino acid (pink: its amino group)', 'the rest of an amino acid', 'amino group, removed (ammonia)', 'carbon dioxide', 'urea', 'water']],
              now: function () { return cur === 'assim' || cur === 'excess' ? ['amino acid (pink: its amino group)', 'protein'] : cur === 'deam' ? ['amino acid (pink: its amino group)', 'the rest of an amino acid', 'amino group, removed (ammonia)', 'carbon dioxide', 'urea', 'water'] : ['amino acid (pink: its amino group)']; } },
       buttons: [['portal', 'To the liver'], ['assim', 'Assimilation'], ['excess', 'Excess'], ['deam', 'Deamination']],
-      onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
+      onButton: function (id) { cur = id; pressT = t; ctx.pick(id, { stay: true }); sync(); } });
     function sync() { pressAll(V, ['portal', 'assim', 'excess', 'deam'], cur); V.names(); V.paint(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'The liver, and a window into one liver cell',
@@ -656,7 +697,7 @@
     var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME, NP = A.nephron(), Lb = X.lobe;
     /* zk: 0 the whole kidney, 1 the lobe, 2 the one nephron with the micrographs; ZT: where it is going. At the lobe it holds for
        HOLD seconds, one nephron lit (hold counts them). With reduced motion, or in a still capture, it is there at once */
-    var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 2.6, HOLD = 1.8, hold = 0;
+    var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 4.2, HOLD = 3.2, hold = 0;   /* the hold long enough to read the lobe's names */
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
     Object.keys(MIC).forEach(function (id) { var m = MIC[id]; m.img = new Image(); m.img.onload = function () { m.img.ok = true; if (V) V.paint(); }; m.img.src = m.src; });
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
@@ -704,10 +745,39 @@
       c.save(); D.rr(c, R.x, R.y, R.w, R.h, 10); c.strokeStyle = 'rgba(226,232,240,.5)'; c.lineWidth = 1.2; c.stroke(); c.restore();
     }
     /* the one nephron, growing a little into its place as the lobe fades, then the micrographs and the line between the regions */
+    /* a line resampled to n points evenly along its length */
+    function even(P, nn) {
+      var L = [0], i; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      var T = L[L.length - 1] || 1, out = [], j = 1;
+      for (i = 0; i < nn; i++) { var d = T * i / (nn - 1); while (j < L.length - 1 && L[j] < d) j++; var q = (d - L[j - 1]) / ((L[j] - L[j - 1]) || 1); out.push([lerp(P[j - 1][0], P[j][0], q), lerp(P[j - 1][1], P[j][1], q)]); }
+      return out;
+    }
+    /* the lit nephron of the lobe becoming the lab's nephron: m 0 its shape in the lobe (zoomed), m 1 the drawing's; a: strength */
+    function morph(c, k, n, zoom, m, a) {
+      if (a <= .01) return;
+      var N = LAY.neph, ls = Math.hypot(k.lobePt(10, 0)[0] - k.lobePt(0, 0)[0], k.lobePt(10, 0)[1] - k.lobePt(0, 0)[1]) / 10, zf = Math.hypot(zoom([1, 0])[0] - zoom([0, 0])[0], zoom([1, 0])[1] - zoom([0, 0])[1]);
+      var dq = Lb.ducts[Lb.rays.indexOf(n.ray)] || [], end = n.path[n.path.length - 1];
+      var tubA = even(n.path.map(function (q) { return zoom(k.lobePt(q[0], q[1])); }), 120);
+      var dA = even(dq.filter(function (q) { return q[1] >= end[1] - 2; }).map(function (q) { return zoom(k.lobePt(q[0], q[1])); }), 40);
+      var tubF = even(NP.TUBE.part(0, NP.U.cd0).pts.map(nephPt), 120), dF = even(NP.TUBE.part(NP.U.cd0, 1).pts.map(nephPt), 40);
+      function line(A, F, w0, w1) {
+        var P = A.map(function (p, i) { return [lerp(p[0], F[i][0], m), lerp(p[1], F[i][1], m)]; }), w = lerp(w0, w1, m);
+        c.beginPath(); P.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+        c.strokeStyle = '#8A5416'; c.lineWidth = w + 1.6; c.stroke(); c.strokeStyle = '#E3A552'; c.lineWidth = w; c.stroke();
+        c.strokeStyle = 'rgba(46,112,150,' + (.9 * m).toFixed(3) + ')'; c.lineWidth = w * .5; c.stroke();
+      }
+      c.save(); c.globalAlpha *= a; c.lineCap = 'round'; c.lineJoin = 'round';
+      if (dA.length > 1) line(dA, dF, 2.4 * ls * zf, 15 * N.s);
+      line(tubA, tubF, 1.3 * ls * zf, 12 * N.s);
+      var gA = zoom(k.lobePt(n.gx, n.gy)), gF = nephPt([NP.G.cx, NP.G.cy]), gp = [lerp(gA[0], gF[0], m), lerp(gA[1], gF[1], m)], r = lerp(4.6 * ls * zf, NP.G.R * N.s, m);
+      c.beginPath(); c.arc(gp[0], gp[1], r, 0, TAU); c.fillStyle = '#F3DDB6'; c.fill(); c.strokeStyle = '#8A5416'; c.lineWidth = 1.2; c.stroke();
+      c.beginPath(); c.arc(gp[0], gp[1], r * .62, 0, TAU); c.fillStyle = '#C8372E'; c.fill();
+      c.restore();
+    }
     function nephStage(c, e2) {
-      var N = LAY.neph, a = seg(e2, .2, .6), am = seg(e2, .7, 1), wN = NP.W * N.s, hN = NP.H * N.s;
+      var N = LAY.neph, a = seg(e2, .72, .95), am = seg(e2, .85, 1), wN = NP.W * N.s, hN = NP.H * N.s;
       if (a > .01) {
-        var g = lerp(.82, 1, ease(seg(e2, .15, 1))), gp = nephPt([NP.G.cx, NP.G.cy]), cxm = gp[0], cym = gp[1];   /* it grows about its glomerulus */
+        var g = 1, gp = nephPt([NP.G.cx, NP.G.cy]), cxm = gp[0], cym = gp[1];   /* it stands where the bent tube has come to */
         c.save(); c.globalAlpha *= a; c.translate(cxm, cym); c.scale(g, g); c.translate(-cxm, -cym);
         D.rr(c, N.x, N.y, wN, hN, 12); c.clip(); c.translate(N.x, N.y); c.scale(N.s, N.s);
         NP.ground(c, 0, NP.W, .35, false); NP.body(c, {});
@@ -717,6 +787,14 @@
         c.fillStyle = '#CBD5E1'; c.font = '600 ' + fw.toFixed(1) + 'px Inter, sans-serif'; c.textAlign = 'left';
         c.textBaseline = 'alphabetic'; c.fillText('cortex', 14, NP.BY - 8); c.textBaseline = 'top'; c.fillText('medulla', 14, NP.BY + 8);
         c.restore();
+      }
+      /* "the nephron is everything" (Daniel): the whole drawing outlined, from the glomerulus to the collecting duct, and named */
+      var ao = seg(e2, .9, 1);
+      if (ao > .01) {
+        c.save(); c.globalAlpha *= ao; c.strokeStyle = 'rgba(245,166,35,.95)'; c.lineWidth = 2; c.setLineDash([7, 5]); D.rr(c, N.x - 3, N.y - 3, wN + 6, hN + 6, 14); c.stroke(); c.setLineDash([]); c.restore();
+        /* its name in the medulla's empty lower left, its words starting at the outline, clear of the names' lines */
+        c.save(); c.font = '600 ' + A.wayFs(c).toFixed(1) + 'px Inter, sans-serif'; var tw = c.measureText('one nephron: all inside the line').width + A.wayFs(c) * .8; c.restore();
+        A.callTag(c, 'one nephron: all inside the line', N.x + 8 + tw / 2, N.y + hN - 16, N.x + 2, N.y + hN - 2, ao, '#FFE3A8');
       }
       if (am > .01) {
         c.save(); c.globalAlpha *= am; mic(c, 'cortex'); mic(c, 'medulla');
@@ -730,7 +808,7 @@
         if (zk === ZT) return;
         if (ZT > zk) {
           if (zk < 1) zk = Math.min(1, zk + dt / ZDUR);
-          else if (hold < HOLD) hold += dt;                 /* at the lobe: a moment with one nephron lit */
+          else if (hold < HOLD) { var h0 = hold; hold += dt; if (V && ((h0 < .5) !== (hold < .5) || (h0 < HOLD - .4) !== (hold < HOLD - .4))) V.names(); }   /* at the lobe: a moment with one nephron lit, its parts named */
           else zk = Math.min(ZT, zk + dt / ZDUR2);
         } else { zk = zk > 1 ? Math.max(1, zk - dt / 1.2) : Math.max(ZT, zk - dt / ZDUR); if (zk <= 1) hold = 0; }
         if (zk === ZT && V) V.names();
@@ -740,7 +818,7 @@
       margins: function () { return zk >= 2 ? [24, 24] : zk >= 1 ? [124, 124] : [46, 72]; },
       draw: function (c) {
         layout();
-        var k = camNow(), e = k.e, Q = LAY.photo, R = LAY.art, U = LAY.full, g = ease(seg(e, 0, .3)), e2 = ease(Math.max(0, zk - 1));
+        var k = camNow(), e = k.e, Q = LAY.photo, R = LAY.art, U = LAY.full, g = ease(seg(e, 0, .3)), e2 = Math.max(0, zk - 1);   /* e2 on a steady clock: each fade below takes its own share of it, so nothing goes in one frame (tools/motion-quality.mjs) */
         sc(c, W, H, '#16283A', '#0E1D2E', function () {
           /* the photograph fades as the move begins (a fade, never a sweep: tools/motion-quality.mjs) */
           var pa = 1 - seg(e, 0, .2);
@@ -750,31 +828,45 @@
             c.restore();
           }
           /* the drawing's card widens to the whole picture as the drawing moves into its lobe */
-          var cx0 = lerp(R.x, U.x, g), cw = lerp(R.w, U.w, g), ca = 1 - seg(e2, .2, .6);
+          /* past the lobe (Daniel, 9 Dec 2026: "it's showing yellow tubes, and then suddenly you show the nephron ... it should be very
+             clear that the nephron is everything"): the camera goes on into the lit nephron (3 times larger) while the others fade; then
+             that nephron's own tube BENDS, point by point, into the tube of the lab's nephron, its glomerulus into the glomerulus, its
+             collecting duct into the duct; only then does the drawing's detail come in over it, and the micrographs */
+          var ez = ease(seg(e2, 0, .42)), cx0 = lerp(R.x, U.x, g), cw = lerp(R.w, U.w, g), ca = 1 - seg(e2, .28, .55);
+          var zf = Math.pow(3, ez), n = Lb.neph[Lb.trace], pc = k.lobePt(n.gx, n.gy), dc = nephPt([NP.G.cx, NP.G.cy]), mv = [lerp(pc[0], dc[0], ez), lerp(pc[1], dc[1], ez)];
+          function zoom(p) { return [(p[0] - pc[0]) * zf + mv[0], (p[1] - pc[1]) * zf + mv[1]]; }
           if (ca > .01) {
             c.save(); c.globalAlpha *= ca; D.rr(c, cx0, R.y, cw, R.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(cx0, R.y, cw, R.h);
-            /* past the lobe, the move carries on into the lit nephron (five times larger at the end, faded by then), its glomerulus
-               travelling to where the one nephron's glomerulus stands, so the eye stays on it */
-            if (e2 > 0) {
-              var n = Lb.neph[Lb.trace], pc = k.lobePt(n.gx, n.gy), dc = nephPt([NP.G.cx, NP.G.cy]), f = Math.pow(5, e2);
-              c.translate(lerp(pc[0], dc[0], e2), lerp(pc[1], dc[1], e2)); c.scale(f, f); c.translate(-pc[0], -pc[1]);
-            }
-            X.scene(c, k, zk >= 1 ? { hi: Lb.trace, dim: .85 * (zk > 1 ? 1 : seg(hold, 0, .6)) } : { light: zk === 0 ? cur : null });
+            if (e2 > 0) { c.translate(mv[0], mv[1]); c.scale(zf, zf); c.translate(-pc[0], -pc[1]); }
+            X.scene(c, k, zk >= 1 ? { hi: Lb.trace, dim: zk > 1 ? 1 : .85 * seg(hold, 0, .6) } : { light: zk === 0 ? cur : null });
             c.restore();
           }
+          if (e2 > .28 && e2 < .97) morph(c, k, n, zoom, ease(seg(e2, .38, .8)), (1 - seg(e2, .82, .96)) * seg(e2, .28, .4));
           if (e2 > 0) nephStage(c, e2);
         });
       },
       labels: function () {
         var L = [];
-        if (zk !== ZT) return L;   /* no names while it moves: they come when it stops */
         layout();
         var k = camNow();
         function at(id, text, p, side) { L.push({ id: id, text: text, x: p[0], y: p[1], side: side }); }
+        /* while the lobe holds, its parts are named, on the nephron that is lit (Daniel, 9 Dec 2026: "There are no labels") */
+        if (zk === 1 && ZT === 2 && hold >= .5 && hold < HOLD - .4) {
+          var nl = Lb.neph[Lb.trace], lp = k.lobePt;
+          at('lc', 'cortex', lp(Lb.H0 + 6, -30), 'L'); at('lm', 'medulla', lp(Lb.H0 * .42, Lb.DP * .55), 'L');
+          at('lg', 'glomerulus', lp(nl.gx, nl.gy - 4), 'T');
+          at('ll', 'loop of Henle', lp(Lb.cx(nl.gx + nl.side * 7.6, nl.depth), nl.depth + 1.5), 'R');
+          at('ld', 'collecting duct', lp(Lb.cx(nl.ray, Lb.DP * .7), Lb.DP * .7), 'R');
+          return L;
+        }
+        if (zk !== ZT) return L;   /* no other names while it moves: they come when it stops */
         if (zk >= 2) {
           /* the same part named in the drawing and in the micrograph: the glomerulus in the cortex; in the medulla, the loop and
              the collecting duct in the drawing, the tubules and ducts cut across in the micrograph */
           at('ng', 'glomerulus', nephPt([NP.G.cx, NP.G.cy - NP.G.R * .25]), 'T');
+          /* the convoluted tubules too: the department's questions ask for them (Daniel, 6 and 9 Dec 2026) */
+          at('np', 'proximal convoluted tubule', nephPt(NP.at(NP.TUBE.near([296, 66]), 0)), 'T');
+          at('nt', 'distal convoluted tubule', nephPt(NP.at(NP.TUBE.near([455, 154]), 0)), 'T');
           at('mg', 'glomerulus', micPt('cortex', MIC.cortex.ring[0]), 'T');
           var lb = NP.TUBE.at(NP.U.bend), du = NP.TUBE.at(.96);
           at('nl', 'loop of Henle', nephPt([lb[0], lb[1]]), 'B');
