@@ -681,13 +681,15 @@
          1  high pressure: the wide vessel in, the narrow vessel out
          2  ultrafiltration (the syllabus: filtration): small particles are forced into the capsule; red cells and proteins stay in the blood
          3  proximal convoluted tubule: ALL the glucose and amino acids cross to the capillary; most water; some ions; urea stays
-         4  ascending limb: ions are moved out into the medulla; no water leaves (its wall is not permeable to water); the medulla's
-            ions appear, more of them deeper down
-         5  descending limb: water leaves by osmosis, into the medulla and the capillary
+         4  descending limb: the medulla's ions appear (a high concentration, more of them deeper down); water leaves by osmosis,
+            into the medulla and the capillary
+         5  ascending limb: ions are moved out into the medulla; no water leaves (its wall is not permeable to water)
          6  distal convoluted tubule: a few more ions and a little more water
          7  collecting duct: water leaves by osmosis into the medulla; what is left is urine
-     The cause comes before its result (the ascending limb before the descending limb), for a pupil who meets this for the first
-     time: the water of the descending limb leaves BECAUSE of the ions the ascending limb has moved into the medulla.
+     The steps follow the filtrate, in the order it meets each part: the descending limb, then the ascending limb (Daniel, 9 Dec
+     2026: "It should be first the descending and then the ascending"; the ascending limb had come first, as the cause before its
+     result). The descending limb's step says that the medulla's high concentration of ions is what draws its water, and that the
+     ascending limb, the next step, keeps it high.
      True at every frame: glucose and amino acids are drawn nowhere beyond the proximal tubule; no water leaves the ascending limb; no
      red cell and no protein is ever in the tubule, and none in a wall window. Water, glucose and amino acids cross a wall only
      towards the capillary; the ions of the ascending limb go into the medulla's tissue, between the two limbs. The two vessels of
@@ -695,20 +697,20 @@
      list), and nothing here is a question on their widths. */
   L.add('nephparts', Film({
     title: 'The nephron at work',
-    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. Blood capillaries surround the tubule; they join one vein. Step by step, with a magnified window of each part: the wide vessel that brings blood to the glomerulus and the narrow vessel that carries it away, so the pressure is high; filtration into the capsule, with red blood cells and proteins staying in the blood; in the proximal convoluted tubule all of the glucose and amino acids, most of the water and some ions pass through the wall into the blood capillary, and urea stays; the ascending limb moves ions out into the medulla, and water cannot pass its wall; water leaves the descending limb by osmosis; the distal convoluted tubule reabsorbs a few more ions and some water; in the collecting duct water leaves by osmosis and the rest flows on as urine.',
+    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. Blood capillaries surround the tubule; they join one vein. Step by step, with a magnified window of each part: the wide vessel that brings blood to the glomerulus and the narrow vessel that carries it away, so the pressure is high; filtration into the capsule, with red blood cells and proteins staying in the blood; in the proximal convoluted tubule ALL of the glucose and amino acids, MOST of the water and SOME ions pass through the wall into the blood capillary, and urea stays; water leaves the descending limb by osmosis, into the medulla, which has a high concentration of ions; the ascending limb moves ions out into the medulla, and water cannot pass its wall; the distal convoluted tubule reabsorbs a few more ions and some water; in the collecting duct water leaves by osmosis and the rest flows on as urine.',
     credit: 'Drawn for this lab, after the nephron of Servier Medical Art (CC BY 4.0) and Dr Mompel’s Topic 13 summary. One nephron of about a million; its parts are drawn far shorter and wider than they are.',
     keyLeft: true,
     key: [['rbcD', 'red blood cell', [1, 2]], ['protein', 'protein', [1, 2]], ['gluH', 'glucose', [2, 3]], ['amino', 'amino acid', [2, 3]], ['ureaD', 'urea', [2, 3, 4, 5, 6, 7]], ['ionS', 'ions (only a few drawn)', [2, 3, 4, 5, 6, 7]], ['h2o', 'water molecule', [2, 3, 4, 5, 6, 7]]],
     M: [0, 8, 16, 24, 34, 43, 52, 59, 68],
     steps: [
-      { t: 0, h: 'The parts of a nephron', p: [['ig', 'A nephron starts in the **cortex**, with the **glomerulus** inside the **Bowman’s capsule**. The tubule has three parts: the **proximal convoluted tubule**, the **loop of Henle** and the **distal convoluted tubule**. Proximal means near the glomerulus, distal means far from the glomerulus, and convoluted means coiled. The tubule then joins a **collecting duct**. Many nephrons join one collecting duct.', 'card']] },
-      { t: 8, h: 'High pressure', p: [['ig', 'The vessel that carries blood from the glomerulus is narrower than the vessel that brings blood to the glomerulus. So the blood in the glomerulus is at a **high pressure**.', 'card']] },
-      { t: 16, h: 'Glomerulus and Bowman’s capsule: ultrafiltration', p: [['ig', 'The high pressure forces water, glucose, amino acids, urea and ions out of the blood, through small pores in the walls of the capillaries, into the **Bowman’s capsule**. Blood cells and proteins are too large: they stay in the blood. This is **ultrafiltration** (the syllabus calls it filtration). The liquid in the capsule is the **filtrate**.', 'card'], ['bey', '★ The filter is the basement membrane round the capillaries of the glomerulus: only small molecules pass through it.'], ['ibhl', 'Ultrafiltration removes solutes from the blood plasma (IB HL D3.3.8).']] },
-      { t: 24, h: 'Proximal convoluted tubule: most of the reabsorption', p: [['ig', '**All of the glucose** and **all of the amino acids** are reabsorbed here, by **active transport**, against their concentration gradient. **Most of the water** is reabsorbed by **osmosis**, and **some of the ions** are reabsorbed. They pass from the filtrate, through the cells of the wall, into the blood in the capillaries. The cells of this tubule have **microvilli**: a large surface area for reabsorption. They also have many **mitochondria**: their respiration releases the energy for active transport.', 'card'], ['ib', 'Microvilli are one adaptation that gives a cell more surface area for its volume (IB B2.3.7). **Sodium-dependent glucose cotransporters** reabsorb the glucose (IB HL B2.1.16).']] },
-      { t: 34, h: 'Loop of Henle: the ascending limb', p: [['ig', 'The **loop of Henle** passes down into the **medulla** and back: the filtrate flows down the **descending limb** and up the **ascending limb**. The ascending limb moves **ions** out of the filtrate into the medulla, by **active transport**. Its wall is **not permeable to water**: water cannot leave it. So the medulla has a **high concentration of ions**, highest deep in the medulla.', 'card'], ['ibhl', 'Active transport of sodium ions in the ascending limb maintains a high osmotic concentration in the medulla (IB HL D3.3.9).']] },
-      { t: 43, h: 'Loop of Henle: the descending limb', p: [['ig', 'The wall of the **descending limb** is **permeable to water**. The medulla around it has a high concentration of ions, so **water leaves** the filtrate by **osmosis**, into the medulla and then into the blood in the capillaries. The filtrate becomes more concentrated as it flows down.', 'card']] },
-      { t: 52, h: 'Distal convoluted tubule: the last adjustments', p: [['ig', '**Some more ions** and **some more water** are reabsorbed here. The body controls how many ions are reabsorbed here, so the concentrations of ions in the blood remain constant. This tubule also helps to keep the pH of the blood constant.', 'card'], ['bey', '★ To keep the pH constant, the cells of this tubule move hydrogen ions from the blood into the filtrate. The hormone aldosterone makes this tubule reabsorb more sodium ions.']] },
-      { t: 59, h: 'Collecting duct: urine', p: [['ig', 'The **collecting duct** passes down through the medulla, where the concentration of ions is high, so **water leaves** the filtrate by **osmosis** and returns to the blood. The volume of water that leaves depends on how much water the body needs. Most of the urea stays, so its concentration rises. What remains is **urine**: urea, excess water and excess ions. It flows to the pelvis of the kidney.', 'card'], ['bey', '★ The hormone ADH controls the volume of water that is reabsorbed here. More ADH: the wall of the collecting duct is more permeable to water, more water is reabsorbed, and the urine is more concentrated. Less ADH: the urine is dilute.'], ['ibhl', 'The hormone **ADH** makes the cells of the collecting duct put more **aquaporins** into their membranes, so more water is reabsorbed (IB HL D3.3.10).']] }
+      { t: 0, h: 'The parts of a nephron', p: [['ig', '**For the exam**: the glomerulus filters water, glucose, urea and ions out of the blood; the nephron reabsorbs ALL of the glucose, SOME of the ions and MOST of the water; what remains is urine: urea, excess water and excess ions. A nephron starts in the cortex, at the glomerulus inside the Bowman’s capsule. Its tubule: the proximal convoluted tubule, the loop of Henle and the distal convoluted tubule (proximal: near the glomerulus; distal: far from the glomerulus; convoluted: coiled).', 'card']] },
+      { t: 8, h: 'High pressure', p: [['ig', 'The vessel that carries blood from the glomerulus is narrower than the vessel that brings blood to the glomerulus. So the blood in the glomerulus is at a high pressure.', 'card']] },
+      { t: 16, h: 'Glomerulus and Bowman’s capsule: ultrafiltration', p: [['ig', '**Filtered** out of the blood, into the Bowman’s capsule: water, glucose, amino acids, urea and ions. **Stay in the blood**: blood cells and proteins, which are too large. **How**: the high pressure forces small molecules and ions through small pores in the walls of the capillaries. This is ultrafiltration (the syllabus calls it filtration). The liquid in the capsule is the _filtrate_.', 'card'], ['bey', '★ The filter is the basement membrane round the capillaries of the glomerulus: only small molecules pass through it.'], ['ibhl', 'Ultrafiltration removes solutes from the blood plasma (IB HL D3.3.8).']] },
+      { t: 24, h: 'Proximal convoluted tubule: most of the reabsorption', p: [['ig', '**Reabsorbed** into the blood: ALL of the glucose, ALL of the amino acids, MOST of the water and SOME of the ions. **Stays** in the filtrate: urea. **How**: glucose and amino acids by active transport, against their concentration gradient; water by osmosis. They pass from the filtrate, through the cells of the wall, into the blood in the capillaries. Its cells have microvilli (a large surface area) and many mitochondria (respiration releases the energy for active transport).', 'card'], ['ib', 'Microvilli are one adaptation that gives a cell more surface area for its volume (IB B2.3.7). **Sodium-dependent glucose cotransporters** reabsorb the glucose (IB HL B2.1.16).']] },
+      { t: 34, h: 'Loop of Henle: the descending limb', p: [['ig', 'The filtrate flows down the descending limb, into the medulla, then up the ascending limb. **Reabsorbed**: water, by osmosis, into the medulla and then into the blood in the capillaries. **Stays** in the filtrate: urea and ions, so the filtrate becomes more concentrated as it flows down. **Why**: the wall of the descending limb is permeable to water, and the medulla has a high concentration of ions (the next step shows how).', 'card']] },
+      { t: 43, h: 'Loop of Henle: the ascending limb', p: [['ig', '**Out of the filtrate**: ions, by active transport, into the medulla. **Stays** in the filtrate: water (the wall is not permeable to water) and urea. So the medulla keeps a high concentration of ions, highest deep in the medulla. This is why water leaves the descending limb and the collecting duct by osmosis.', 'card'], ['ibhl', 'Active transport of sodium ions in the ascending limb maintains a high osmotic concentration in the medulla (IB HL D3.3.9).']] },
+      { t: 52, h: 'Distal convoluted tubule: the last adjustments', p: [['ig', '**Reabsorbed** into the blood: SOME more ions and SOME more water. **Stays** in the filtrate: urea, and the rest of the water and ions. The body controls how many ions are reabsorbed here, so the concentrations of ions in the blood remain constant. This tubule also helps to keep the pH of the blood constant.', 'card'], ['bey', '★ To keep the pH constant, the cells of this tubule move hydrogen ions from the blood into the filtrate. The hormone aldosterone makes this tubule reabsorb more sodium ions.']] },
+      { t: 59, h: 'Collecting duct: urine', p: [['ig', '**Reabsorbed** into the blood: water, by osmosis, because the medulla around the duct has a high concentration of ions. The volume of water reabsorbed depends on how much water the body needs. **Urine** is what remains: urea, excess water and excess ions. Most of the urea stays, so its concentration rises. Urine flows to the pelvis of the kidney.', 'card'], ['bey', '★ The hormone ADH controls the volume of water that is reabsorbed here. More ADH: the wall of the collecting duct is more permeable to water, more water is reabsorbed, and the urine is more concentrated. Less ADH: the urine is dilute.'], ['ibhl', 'The hormone **ADH** makes the cells of the collecting duct put more **aquaporins** into their membranes, so more water is reabsorbed (IB HL D3.3.10).']] }
     ],
     make: function () {
       var NOW = 0, W = 600, H = 470, BY = 236;                                     /* BY: where the cortex ends and the medulla begins */
@@ -848,9 +850,9 @@
       var WALL = {
         pct: { t0: 24, t1: 34, title: 'Proximal convoluted tubule: its wall', from: function () { var u = TUBE.near([240, 152]); return at(u, coff(u) - 4); },
           cols: [['glucose', 'at'], ['amino', 'at'], ['water', 'osm'], ['ion', '']], stays: 'urea', micro: true, mito: true },
-        asc: { t0: 34, t1: 43, title: 'Ascending limb: its wall', from: function () { return at(TUBE.near([372, 300]), 0); },
+        asc: { t0: 43, t1: 52, title: 'Ascending limb: its wall', from: function () { return at(TUBE.near([372, 300]), 0); },
           cols: [['ion', 'at', 'medulla'], ['ion', 'at', 'medulla'], ['water', 'no'], ['water', 'no']], medulla: 1, mito: true },
-        desc: { t0: 43, t1: 52, title: 'Descending limb: its wall', from: function () { return at(TUBE.near([322, 300]), 0); },
+        desc: { t0: 34, t1: 43, title: 'Descending limb: its wall', from: function () { return at(TUBE.near([322, 300]), 0); },
           cols: [['water', 'osm'], ['water', 'osm'], ['water', 'osm']], medulla: 1, thin: true },
         dct: { t0: 52, t1: 59, title: 'Distal convoluted tubule: its wall', from: function () { return at(TUBE.near([455, 154]), 0); },
           cols: [['ion', ''], ['water', 'osm']], stays: 'urea' },
@@ -895,9 +897,13 @@
           /* the columns: each particle crosses every layer along its arrow, then flows on in the blood. Their clock is the step's own,
              set so that at the step's end (its still, with Reduce motion) every one is part of the way across */
           var n = Wk.cols.length, cw = (x1 - x0) / n, groups = [];
+          /* a process word under columns that end in the medulla stands at the foot of the tissue, and their arrows end above it:
+             the word had stood on the arrowheads themselves, so the ions' way into the medulla could not be seen (Daniel, 9 Dec
+             2026: "be careful with labels that also might be hiding something critical, like ... the arrowheads") */
+          var tagY = y3 - fs * .92 * .77 - 3 * s, yMed = Math.max(y2 + 6 * s, Math.min((y2 + y3) / 2, tagY - fs * .92 * .77 - 6 * s));
           Wk.cols.forEach(function (col, j) {
             var cx = x0 + cw * (j + .5), kind = col[0], pr = col[1], kk = (((t - Wk.t1) * .3 + .3 + j / n * .3) % 1 + 1) % 1, al = Math.min(1, kk * 8, (1 - kk) * 6);
-            var yA = Y + (y1 - Y) * .62, inMed = col[2] === 'medulla', yB = inMed ? (y2 + y3) / 2 : (y3 + yE) / 2;
+            var yA = Y + (y1 - Y) * .62, inMed = col[2] === 'medulla', yB = inMed ? yMed : (y3 + yE) / 2;
             if (pr === 'no') {
               /* it meets the wall and goes back: the wall is not permeable to water */
               var hit = wy1 - 6 * s, yy = kk < .5 ? lerp(yA, hit, ease(seg(kk, .08, .5))) : lerp(hit, yA, ease(seg(kk, .5, .9)));
@@ -910,12 +916,12 @@
               part(c, kind, xx2, yy2, s, al, j);
             }
             var gl = groups[groups.length - 1];
-            if (gl && gl.pr === pr) gl.b = j; else groups.push({ pr: pr, a: j, b: j });
+            if (gl && gl.pr === pr) gl.b = j; else groups.push({ pr: pr, a: j, b: j, med: inMed });
           });
           /* the process under each group of columns, in the tissue between; the cross's words in the filtrate */
           groups.forEach(function (g) {
             var gx = x0 + cw * (g.a + g.b + 1) / 2;
-            if (PWORD[g.pr]) gTag(c, gx + 4 * s, (y2 + y3) / 2, PWORD[g.pr], 'center', PCOL[g.pr], fs * .92);
+            if (PWORD[g.pr]) gTag(c, gx + 4 * s, g.med ? tagY : (y2 + y3) / 2, PWORD[g.pr], 'center', PCOL[g.pr], fs * .92);
             if (g.pr === 'no') gTag(c, gx, Y + fs * .77 + 3, 'water cannot pass', 'center', '#FFD2CC', fs * .92);
           });
           /* what stays: it flows on along the tubule, in the filtrate */
@@ -933,10 +939,10 @@
           function lit(a, b) { return span(t, a, b, .6); }
           screen(c, W, H, '#11283C', '#0A1826', function () {
             c.save(); c.translate(DX, 0);
-            /* the two regions (the medulla's tone deepens from step 4, and its ions are then drawn in its tissue, more of them deeper
-               down), then the nephron */
-            NP.ground(c, -DX, W - DX, .35 + .65 * fin(t, 36, 5));
-            if (t > 35.4) DOTS.forEach(function (q) { var ad = fin(t, 35.6 + 4.4 * q[2], .9) * .62; if (ad > .02) P.ion(c, q[0], q[1], 1.9, ad); });
+            /* the two regions (at the start of the loop's first step, the descending limb's, the medulla's tone deepens and its ions are
+               drawn in its tissue, more of them deeper down: the high concentration that draws the water), then the nephron */
+            NP.ground(c, -DX, W - DX, .35 + .65 * fin(t, 34.2, 2.4));
+            if (t > 34.2) DOTS.forEach(function (q) { var ad = fin(t, 34.4 + 2.2 * q[2], .9) * .62; if (ad > .02) P.ion(c, q[0], q[1], 1.9, ad); });
             NP.body(c, { urine: fin(t, 61, 4) });
             /* the part this step is about is lit: a soft light along its stretch of the tubule */
             /* (layers of a wide, faint line, never the canvas's blur filter: an iPad's browser has none) */
@@ -944,7 +950,7 @@
               [[40, .045], [32, .06], [25, .07]].forEach(function (g) { c.globalAlpha = a * g[1]; c.lineWidth = g[0]; D.trace(c, pts); c.stroke(); }); c.restore(); }
             var sweep = t < 8 ? ease(seg(t, .6, 6.4)) : 0;
             if (t < 8.6) glow(Math.max(0, sweep - .14), sweep, (1 - fin(t, 7.4, .6)) * seg(t, .6, 1.2));
-            glow(0, U.pct1, lit(24, 34)); glow(U.bend - .012, U.lh1, lit(34, 43)); glow(U.pct1, U.bend + .012, lit(43, 52)); glow(U.lh1, U.dct1, lit(52, 59)); glow(U.cd0 - .02, 1, lit(59, 68));
+            glow(0, U.pct1, lit(24, 34)); glow(U.pct1, U.bend + .012, lit(34, 43)); glow(U.bend - .012, U.lh1, lit(43, 52)); glow(U.lh1, U.dct1, lit(52, 59)); glow(U.cd0 - .02, 1, lit(59, 68));
             var aG = lit(8, 24);
             if (aG > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#FFE9A8'; [[10, .05], [6, .06], [2, .07]].forEach(function (g) { c.globalAlpha = aG * g[1]; c.beginPath(); c.arc(G.cx, G.cy, G.R + g[0], 0, TAU); c.fill(); }); c.restore(); }
             /* ---- steps 2 and 3: the blood in the knot (red cells and proteins go round it and stay in it); in step 3 small particles
@@ -971,9 +977,9 @@
               stream(c, amb, 6, .07, .01, U.pct1, [.3, .6], { of: 3, n: 1 }, function (cc, x, y, al) { P.ion(cc, x, y, 2.4, al * a2); }, .47);
               stream(c, amb, 4, .07, .01, U.pct1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a2); }, .61);
             }
-            /* ---- step 5: the ascending limb. Ions are moved out into the medulla's tissue; the water in it stays (its wall is not
+            /* ---- step 6: the ascending limb. Ions are moved out into the medulla's tissue; the water in it stays (its wall is not
                permeable to water) */
-            var a3 = lit(34, 43);
+            var a3 = lit(43, 52);
             if (a3 > .01) {
               for (var j = 0; j < 6; j++) {
                 var kj = (amb * .06 + j / 6) % 1, uj = lerp(U.bend + .035, U.medA - .012, ((j * 5) % 6) / 5), go = ease(seg(kj, 0, .42)), cross = ease(seg(kj, .42, .64));
@@ -983,8 +989,8 @@
               stream(c, amb, 3, .05, U.bend, U.lh1, null, null, function (cc, x, y, al, i) { P.water(cc, x, y, 3, al * a3, i); }, .1);
               stream(c, amb, 3, .05, U.bend, U.lh1, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a3); }, .43);
             }
-            /* ---- step 6: the descending limb. Water leaves, by osmosis, into the medulla and the capillary; urea and ions flow on */
-            var a3d = lit(43, 52);
+            /* ---- step 5: the descending limb. Water leaves, by osmosis, into the medulla and the capillary; urea and ions flow on */
+            var a3d = lit(34, 43);
             if (a3d > .01) {
               stream(c, amb, 6, .055, U.pct1, U.bend, [.2, .6], { of: 3, n: 2 }, function (cc, x, y, al, i) { P.water(cc, x, y, 3, al * a3d, i); }, 0);
               stream(c, amb, 3, .05, U.pct1, U.bend, null, null, function (cc, x, y, al) { P.urea(cc, x, y, 3.6, al * a3d); }, .23);
@@ -1026,8 +1032,8 @@
             if (t >= 5) nm2('dct', 'distal convoluted tubule', pDct, 'T'); if (t >= 6) nm2('cd', 'collecting duct', pCd, 'L');
           } else if (t < 24) { nm2('gl', 'glomerulus', pGl, 'T'); nm2('bc', 'Bowman’s capsule', pBc, 'T'); }
           else if (t < 34) { nm2('pct', 'proximal convoluted tubule', pPct, 'T'); }
-          else if (t < 43) { nm2('al', 'ascending limb', [372, 290], 'R'); if (t >= 37) nm2('hi', 'high concentration of ions', [444, 384], 'B'); }
-          else if (t < 52) { nm2('dl', 'descending limb', [322, 300], 'L'); nm2('hi', 'high concentration of ions', [444, 384], 'B'); }
+          else if (t < 43) { nm2('dl', 'descending limb', [322, 300], 'L'); if (t >= 35) nm2('hi', 'high concentration of ions', [444, 384], 'B'); }
+          else if (t < 52) { nm2('al', 'ascending limb', [372, 290], 'R'); nm2('hi', 'high concentration of ions', [444, 384], 'B'); }
           else if (t < 59) { nm2('dct', 'distal convoluted tubule', pDct, 'T'); }
           else { nm2('cd', 'collecting duct', pCd, 'L'); nm2('ur', 'urine, to the pelvis', [536, 410], 'L'); nm2('cap', 'blood capillary', [VRX, 222], 'T'); }
           return out;
