@@ -63,18 +63,19 @@
       },
       /* the vessels the model does not have (the arms, and those of the liver), in the model's colours: red arteries, blue veins.
          Each is a vessel of the kit (js/ex-draw.js), with a wall, depth and its own width from end to end, and the smaller vessels
-         that join it or leave it (TREE, below); veins first, arteries over them. Before 5 Dec 2026 each was one line of one width */
-      tubes: function (c, a, only) {
+         that join it or leave it (TREE, below); veins first, arteries over them. Before 5 Dec 2026 each was one line of one width.
+         only: the vessels to draw (all of them when not given); vc: the hepatic veins' last twig too, the vena cava */
+      tubes: function (c, a, only, vc) {
         var al = a == null ? 1 : a; if (al <= .01) return;
         function ln(P) { return D.line(D.smooth(P.map(function (p) { return [ox + p[0] * k, oy + p[1] * k]; }), 8), 2); }
         function wOf(w0, w1) { return function (f) { return lerp(w0, w1, f) * k; }; }
         c.save(); c.globalAlpha *= al;
         [true, false].forEach(function (vein) {
           Object.keys(EXTRA).filter(function (n) { return (!only || only.indexOf(n) >= 0) && /^vein|hepV|portal/.test(n) === vein; }).forEach(function (n) {
-            var key = n + (only ? '|' : '');
+            var key = n + (vc ? '|vc' : '');
             if (!LN[key]) {
               var T = TREE[n] || { w: [4.3, 4.3] };
-              LN[key] = (T.twigs || []).filter(function (q) { return !q[3] || !only; }).map(function (q) { return { ln: ln(q[0]), w: wOf(q[1], q[2]), rim: false }; }).concat([{ ln: ln(EXTRA[n]), w: wOf(T.w[0], T.w[1]) }]);
+              LN[key] = (T.twigs || []).filter(function (q) { return !q[3] || vc; }).map(function (q) { return { ln: ln(q[0]), w: wOf(q[1], q[2]), rim: false }; }).concat([{ ln: ln(EXTRA[n]), w: wOf(T.w[0], T.w[1]) }]);
             }
             D.vessels(c, LN[key], vein ? { wall: '#263E7C', fill: '#4F74C8', wallW: Math.max(.7, 1.1 * k), shine: .3 } : { wall: '#8A241F', fill: '#D8473E', wallW: Math.max(.7, 1.1 * k), shine: .3 });
           });
@@ -131,7 +132,10 @@
      to its last, in the body's own pixels (a vein widens towards the liver or the heart, an artery narrows away from the heart);
      twigs: the smaller vessels that join it or leave it, each [its points, ending ON the trunk; its width at its far end; its width
      where it joins]. So the hepatic portal vein is seen to GATHER the blood of the small intestine from many small veins and to
-     divide inside the liver; three hepatic veins join the vena cava; the hepatic artery leaves the aorta and divides in the liver.
+     divide inside the liver; three hepatic veins join the vena cava. The hepatic artery is not drawn (Daniel, 10 Dec 2026, of the
+     liver picture: "it's not used, nothing is there happening ... overlapping with the other"): no particle travelled in it and no
+     name named it, it stopped short of the aorta and it lay across the hepatic portal vein's branches. The Circulation Lab teaches
+     the three vessels of the liver. EXTRA still holds its line: tools/trace-routes.py writes it with the others.
      Drawn only: no particle travels in a twig, so no route and no check reads them */
   var TREE = {
     portal: { w: [5, 13], twigs: [
@@ -141,9 +145,9 @@
       [[[352, 812], [372, 818], [394, 828]], 1.5, 2.6], [[[518, 742], [488, 734], [456, 734], [424, 730]], 2, 4.6],
       [[[346, 770], [370, 752], [392, 724], [404, 692]], 1.8, 4],
       [[[306, 652], [330, 648], [352, 638], [372, 632]], 1.6, 8], [[[436, 626], [414, 618], [392, 621], [372, 632]], 1.4, 6.5]] },
-    /* its last twig is the vena cava itself, on towards the heart: drawn only with the whole set, where the liver hides the model's own */
+    /* its last twig is the vena cava itself, on towards the heart: drawn only when asked (tubes' vc: the liver picture, where the
+       liver hides the model's own) */
     hepV: { w: [5, 10], twigs: [[[[328, 598], [354, 584], [380, 572], [399, 566]], 2.4, 6.5], [[[446, 612], [432, 592], [417, 575], [403, 564]], 2.4, 6], [[[402, 300], [402, 440], [402, 562]], 13, 12, true]] },
-    hepA: { w: [6.5, 5], twigs: [[[[334, 616], [356, 622], [378, 634]], 1.6, 4.4]] },
     veinL: { w: [3.4, 7] }, veinR: { w: [3.4, 7] }, artL: { w: [6.4, 3.2] }, artR: { w: [6.4, 3.2] }, brachio: { w: [7, 7] }
   };
 

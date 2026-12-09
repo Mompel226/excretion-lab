@@ -550,7 +550,8 @@
       draw: function (c) {
         sc(c, W, H, '#11283C', '#0A1826', function () {
           B.draw(c, [['base', .9], ['bigart', .5], ['vc', .6], ['liver', cur === 'portal' || !cur ? 1 : .8], ['stomach', .45], ['gut', 1], ['colon', .5], ['kidneys', .35]]);
-          B.tubes(c, 1);
+          /* the two veins of its story, and the vena cava above the liver: amino acids in, urea out (the hepatic artery is not drawn: js/ex-art.js TREE) */
+          B.tubes(c, 1, ['portal', 'hepV'], true);
           if (cur === 'portal' || !cur) { B.glow(c, 'liver', '255,190,150', .15); }
           along(c, B, A.R.portal, t, 6, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al, -.8 + i); }, 22);
           /* deamination: the urea it forms leaves the liver in the hepatic vein, towards the vena cava and the heart (Daniel, 9 Dec 2026:
