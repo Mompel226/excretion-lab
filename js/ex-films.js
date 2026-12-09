@@ -259,10 +259,14 @@
                   var go = ease(seg(t, 22.8, 23.9)), ka = cut > 0 ? 1 - seg(t, 23.9, 24.2) : 0;
                   if (ka > .01) P.knob(c, lerp(kx, mid[0], go) + (go > 0 ? 0 : (cut * sz * .8)), lerp(ky, mid[1], go), sz * .5, ka);
                 });
-                /* the two amino groups become one urea, which crosses the wall at a gap and flows on in the plasma */
-                var mid2 = [(A1[0] + A2[0]) / 2, (A1[1] + A2[1]) / 2 - sz * 2.4], ua = seg(t, 23.9, 24.2), up = ease(seg(t, 24.4, 25.6)), fl = seg(t, 25.6, 28.2);
+                /* the two amino groups become one urea, which crosses the wall at a gap and flows on in the plasma: on the ambient clock,
+                   again and again (out at the window's edge, in again where it crossed), so it goes on flowing while the step waits for
+                   Next; on the story clock it had stood still in the plasma (tools/motion-quality.mjs, the hold), and the step's still
+                   still shows it (tools/film-truth.mjs) */
+                var mid2 = [(A1[0] + A2[0]) / 2, (A1[1] + A2[1]) / 2 - sz * 2.4], ua = seg(t, 23.9, 24.2), up = ease(seg(t, 24.4, 25.6));
+                var fr = t < 25.6 ? 0 : Math.max(0, amb - 25.6) * .42, fl = fr % 1, fin2 = fr < 1 ? 1 : Math.min(1, fl * 8);
                 var ux = lerp(lerp(mid2[0], gx, up), PL.x + PL.w - 10, fl), uy = lerp(mid2[1], yPl, up);
-                if (ua > .01) P.urea(c, ux, uy, sz * 1.15, ua * (1 - seg(fl, .8, 1)));
+                if (ua > .01) P.urea(c, ux, uy, sz * 1.15, ua * fin2 * (1 - seg(fl, .8, 1)));
               });
               c.restore();
             }
@@ -697,7 +701,7 @@
      list), and nothing here is a question on their widths. */
   L.add('nephparts', Film({
     title: 'The nephron at work',
-    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. Blood capillaries surround the tubule; they join one vein. Step by step, with a magnified window of each part: the wide vessel that brings blood to the glomerulus and the narrow vessel that carries it away, so the pressure is high; filtration into the capsule, with red blood cells and proteins staying in the blood; in the proximal convoluted tubule ALL of the glucose and amino acids, MOST of the water and SOME ions pass through the wall into the blood capillary, and urea stays; water leaves the descending limb by osmosis, into the medulla, which has a high concentration of ions; the ascending limb moves ions out into the medulla, and water cannot pass its wall; the distal convoluted tubule reabsorbs a few more ions and some water; in the collecting duct water leaves by osmosis and the rest flows on as urine.',
+    aria: 'One nephron in its true shape. In the cortex: the glomerulus inside the Bowman’s capsule, the long, coiled proximal convoluted tubule and the shorter distal convoluted tubule. The loop of Henle passes down into the medulla and back: a thin descending limb and a thick ascending limb. The collecting duct passes down through the medulla, and the tubule of another nephron joins it. Blood capillaries surround the tubule; they join one vein. Step by step, with a magnified window of each part: the wide vessel that brings blood to the glomerulus and the narrow vessel that carries it away, so the pressure is high; filtration into the capsule, with red blood cells and proteins staying in the blood; in the proximal convoluted tubule ALL of the glucose and amino acids, MOST of the water and SOME ions pass through the wall into the blood capillary, and urea stays; water leaves the descending limb by osmosis, into the medulla, which has a high concentration of ions; the ascending limb moves ions out into the medulla, and water cannot pass its wall; the distal convoluted tubule reabsorbs SOME more ions and SOME more water; in the collecting duct water leaves by osmosis and the rest flows on as urine.',
     credit: 'Drawn for this lab, after the nephron of Servier Medical Art (CC BY 4.0) and Dr Mompel’s Topic 13 summary. One nephron of about a million; its parts are drawn far shorter and wider than they are.',
     keyLeft: true,
     key: [['rbcD', 'red blood cell', [1, 2]], ['protein', 'protein', [1, 2]], ['gluH', 'glucose', [2, 3]], ['amino', 'amino acid', [2, 3]], ['ureaD', 'urea', [2, 3, 4, 5, 6, 7]], ['ionS', 'ions (only a few drawn)', [2, 3, 4, 5, 6, 7]], ['h2o', 'water molecule', [2, 3, 4, 5, 6, 7]]],
@@ -894,15 +898,17 @@
           else gTag(c, tx, (wy1 + y2) / 2, 'wall', 0, 0, fs);
           gTag(c, tx, (y2 + y3) / 2, Wk.medulla ? 'medulla' : 'tissue fluid', 0, 0, fs);
           gTag(c, tx, (y3 + yE) / 2, 'blood capillary', 0, '#FFE1DC', fs);
-          /* the columns: each particle crosses every layer along its arrow, then flows on in the blood. Their clock is the step's own,
-             set so that at the step's end (its still, with Reduce motion) every one is part of the way across */
+          /* the columns: each particle crosses every layer along its arrow, then flows on in the blood. Their clock is the ambient one,
+             which runs with the film and on while the step waits for Next, as the urea's does: on the step's own clock they stopped
+             part of the way across while the urea flowed on (Daniel, 9 Dec 2026: "the urea keeps moving, but the glucose, amino acids,
+             and water kind of stop"). In a still (Reduce motion) the two clocks are one: every one is part of the way across */
           var n = Wk.cols.length, cw = (x1 - x0) / n, groups = [];
           /* a process word under columns that end in the medulla stands at the foot of the tissue, and their arrows end above it:
              the word had stood on the arrowheads themselves, so the ions' way into the medulla could not be seen (Daniel, 9 Dec
              2026: "be careful with labels that also might be hiding something critical, like ... the arrowheads") */
           var tagY = y3 - fs * .92 * .77 - 3 * s, yMed = Math.max(y2 + 6 * s, Math.min((y2 + y3) / 2, tagY - fs * .92 * .77 - 6 * s));
           Wk.cols.forEach(function (col, j) {
-            var cx = x0 + cw * (j + .5), kind = col[0], pr = col[1], kk = (((t - Wk.t1) * .3 + .3 + j / n * .3) % 1 + 1) % 1, al = Math.min(1, kk * 8, (1 - kk) * 6);
+            var cx = x0 + cw * (j + .5), kind = col[0], pr = col[1], kk = (((amb - Wk.t1) * .3 + .3 + j / n * .3) % 1 + 1) % 1, al = Math.min(1, kk * 8, (1 - kk) * 6);
             var yA = Y + (y1 - Y) * .62, inMed = col[2] === 'medulla', yB = inMed ? yMed : (y3 + yE) / 2;
             if (pr === 'no') {
               /* it meets the wall and goes back: the wall is not permeable to water */

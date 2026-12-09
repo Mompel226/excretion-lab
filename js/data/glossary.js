@@ -7,7 +7,7 @@ window.GLOSSARY = [
  },
  {
   "term": "absorption",
-  "def": "Absorption is the movement of small food molecules and ions through the wall of the intestine into the blood. (The one exception: fatty acids and glycerol enter the lacteal first and reach the blood later.)"
+  "def": "Absorption is the movement of small food molecules and ions through the wall of the intestine into the blood. (The one exception: fatty acids and glycerol enter the lacteal first and reach the blood later.) In a plant, root hair cells absorb water and mineral ions from the soil."
  },
  {
   "term": "active site",

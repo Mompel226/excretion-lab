@@ -467,6 +467,7 @@
        its words become that film's step `step` (or, `step` a list, its sentences become one step each, in order), marked here
        as a card's are, with its key words' links; `title`: the step takes the card's heading. The master keeps the sentence
        where it was, so its place, group and tags do not move. A card that adds what the animation does not show stays a card.
+       `lines`: the card's sentences stand one to a line in their step.
        The Molecules Lab's code (molecules-lab 44bf3b1), the same in every lab */
     var merged = {};
     (st.learn.exam || []).forEach(function (b, i) { if (b && typeof b === 'object' && b.inFilm && !offOf(b, i)) merged[i] = b; });
@@ -483,7 +484,9 @@
         ks.forEach(function (k) {
           var c = out[k] || (out[k] = { html: [] });
           if (window.Terms && Terms.teach) Terms.teach(true);
-          c.html.push(M(by[k].join(' ')));
+          /* `lines`: each sentence on a line of its own, under the one IGCSE mark (the nephron's steps: what is filtered, what is
+             reabsorbed and what stays, each easy to find; Daniel, 9 Dec 2026: "right now it's all a paragraph") */
+          c.html.push(b.lines ? String(by[k].join(' ')).replace(/([.!?])\s+(?=[A-Z_*])/g, '$1\u0001').split('\u0001').map(M).join('<br>') : M(by[k].join(' ')));
           if (window.Terms && Terms.teach) Terms.teach(false);
           if (b.title && !many) c.head = b.head;
         });
@@ -616,6 +619,16 @@
           j.innerHTML = u.innerHTML + '<span class="goto__a" aria-hidden="true">↓</span>';
           u.parentNode.replaceChild(j, u);
         });
+      }
+      /* a sentence that opens a pop-up of its own, by a violet link at its end: `pop: { label, open, step }` names the global
+         that opens it (the pigments of urine and faeces, js/ex-pigments.js: Daniel, 9 Dec 2026, "a link that basically makes a
+         pop-up window appear"). Looked up when it is pressed, so the order the scripts load in does not matter */
+      if (typeof b === 'object' && b.pop) {
+        var pb = document.createElement('button');
+        pb.type = 'button'; pb.className = 'piglink';
+        pb.innerHTML = '<span aria-hidden="true">\u25B8</span> ' + esc(b.pop.label);
+        pb.addEventListener('click', function () { var o = window[b.pop.open]; if (o && o.open) o.open(b.pop.step || 0); });
+        (li.__body || li).appendChild(pb);
       }
       li.setAttribute('data-i', i);
       /* A sentence with a heading is a card: its heading always shows, its words open one card at a time

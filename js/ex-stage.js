@@ -21,9 +21,15 @@
   /* The picture takes the whole width of its column, and its names stand in a band above it and a band below it, each
      joined to its part by one upright line that ends ON the part (Daniel, 5 Nov 2026: "put it at the top if you need it").
      Upright lines at different places cannot cross. On a phone each name is a numbered pin, with the words in a key. */
+  /* EDGE: how far every name stands inside its picture's edge, as a share of the names' font (10 px at 14 px). A name in a
+     band of two lines had stood 3 to 7 px from the edge, and a third line ran past it, cut ("from the" of "from the renal
+     artery", station 5; Daniel, 9 Dec 2026: "make sure that no labels are close to the edges"; tools/edge-names.mjs) */
+  var EDGE = 10 / 14;
   function frame(svg, bg, W, H, D, narrow, px, inPic) {
-    /* inPic: a rich picture has the whole column, and its names stand on its own dark edges, not in a margin that shrinks it */
-    var f = px * (W + 4) / D, band = inPic ? 0 : narrow ? f * 1.7 : f * 2.95 + 3;
+    /* inPic: a rich picture has the whole column, and its names stand on its own dark edges, not in a margin that shrinks it.
+       A band holds two lines of names (2.74 fonts from where their lines end to the top of their words) and the edge's room;
+       on a phone, a numbered pin (1.44 fonts) and the same room */
+    var f = px * (W + 4) / D, band = inPic ? 0 : narrow ? f * (1.44 + EDGE) + 3 : f * (2.74 + EDGE) + 3;
     var vb = { x: -2, y: -band, w: W + 4, h: H + 2 * band, bw: W, bh: H };
     svg.setAttribute('viewBox', K.n1(vb.x) + ' ' + K.n1(vb.y) + ' ' + K.n1(vb.w) + ' ' + K.n1(vb.h));
     bg.setAttribute('x', vb.x); bg.setAttribute('y', vb.y); bg.setAttribute('width', vb.w); bg.setAttribute('height', vb.h);
@@ -32,6 +38,35 @@
   /* a long name in a band breaks at its meaning ("partially permeable" over "membrane"), never in the middle of either part.
      Only the drawing is tied: the scene's words stay plain, so the reading time still counts every word */
   var FIRST_LINES = ['outside the cell:', 'inside the cell:', 'partially permeable', 'water fills', 'cytoplasm of a', 'cytoplasm', 'mitochondrion'];
+  /* a name's real width in its own font, measured once at 100 px (a letter counted as .58 of the font is a third too wide for
+     most words, and .52 too narrow for some): read from a name drawn for a moment off the page; a width is kept only once the
+     page's own font has loaded, and the pictures place their names again when it has (the Variation Lab's measure) */
+  var MC = null, MW = {}, MF = null, AGAIN = [];
+  function whenFonts(fn) { AGAIN.push(fn); }
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () {
+    MW = {}; MF = null;
+    AGAIN = AGAIN.filter(function (fn) { return fn() !== false; });
+  });
+  function fontOf() {
+    if (MF) return MF;
+    var sv = document.createElementNS(K.NS, 'svg'), g = document.createElementNS(K.NS, 'g'), t = document.createElementNS(K.NS, 'text');
+    sv.setAttribute('aria-hidden', 'true'); sv.style.cssText = 'position:absolute;left:-9999px;width:10px;height:10px';
+    g.setAttribute('class', 'lb'); t.setAttribute('class', 'lb__txt'); t.textContent = 'x';
+    g.appendChild(t); sv.appendChild(g); document.body.appendChild(sv);
+    var cs = global.getComputedStyle(t), fnt = (cs.fontWeight || 500) + ' 100px ' + (cs.fontFamily || 'sans-serif');
+    document.body.removeChild(sv);
+    return (MF = fnt);
+  }
+  function measure(t, font) {
+    var k = String(t), v = MW[k];
+    if (v == null) {
+      if (!MC) MC = document.createElement('canvas').getContext('2d');
+      var fnt = fontOf(); MC.font = fnt;
+      v = MC.measureText(k).width / 100;
+      if (!document.fonts || !document.fonts.check || document.fonts.check(fnt.replace('100px', '16px'))) MW[k] = v;
+    }
+    return v * font;
+  }
   function tied(text) {
     var t = String(text), keep = function (x) { return x.replace(/ /g, '\u00A0'); };
     for (var i = 0; i < FIRST_LINES.length; i++) {
@@ -41,8 +76,11 @@
     return t;
   }
   function putNames(lay, items, narrow, key) {
-    var vb = lay.vb, o = { items: items, left: -2, right: vb.bw + 2, font: lay.f, top: vb.y + 4, bottom: vb.y + vb.h - 4, bandT: -3, bandB: vb.bh + 3, bandL: 2, bandR: vb.bw - 2 };
-    if (lay.inPic) { o.top = 5; o.bottom = vb.bh - 5; o.bandT = lay.f * 2.75 + 7; o.bandB = vb.bh - lay.f * 2.75 - 7; o.left = 2; o.right = vb.bw - 2; }
+    var vb = lay.vb, f0 = lay.f, E = f0 * EDGE;
+    /* every name at least E inside the picture: a side name's words reach .13 of a font above its row and to its row's foot;
+       a band's two lines end 2.74 fonts above where their lines end (2.51 below, under the picture) */
+    var o = { items: items, left: -2, right: vb.bw + 2, font: f0, top: vb.y + E + f0 * .13, bottom: vb.y + vb.h - E, bandT: -3, bandB: vb.bh + 3, bandL: 2 + E, bandR: vb.bw - 2 - E };
+    if (lay.inPic) { o.top = E + f0 * .13; o.bottom = vb.bh - E; o.bandT = Math.max(f0 * 2.75 + 7, E + f0 * 2.74); o.bandB = Math.min(vb.bh - f0 * 2.75 - 7, vb.bh - E - f0 * 2.51); o.left = 2; o.right = vb.bw - 2; }
     /* a film may keep its picture's dark sides for names beside their parts ('L', 'R'), joined by short level lines (audit 2, 4 Dec 2026:
        names along a ureter, in a band, ran their whole line down the ureter itself) */
     var mg = lay.margFn ? lay.margFn() : null;   /* measured now: a drawing may load after the frame was made */
@@ -52,14 +90,36 @@
          outside the picture, cut off, with only a line running off its edge: the look of 5 Dec 2026) */
       var pr = lay.f * .72;
       /* where the picture gives its own room beside a part (its margins), the pin stands there, short of a window beyond it */
-      o.left = Math.max(mg ? mg[0] : o.left, 2 * pr + 12); o.right = Math.min(mg ? vb.bw - mg[1] : o.right, vb.bw - 2 * pr - 12);
+      o.left = Math.max(mg ? mg[0] : o.left, 2 * pr + 10 + E); o.right = Math.min(mg ? vb.bw - mg[1] : o.right, vb.bw - 2 * pr - 10 - E);   /* E inside the edge, as every name */
       var P = L.pinLabels(Object.assign({}, o, { gap: 4 }));
       if (key) { key.hidden = !P.order.length; key.innerHTML = P.order.map(function (q) { return '<li><b>' + q.n + '</b> ' + L.esc(q.text) + '</li>'; }).join(''); }
       return P.svg;
     }
     if (key) key.hidden = true;
     o.items = items.map(function (q) { return Object.assign({}, q, { text: tied(q.text) }); });
-    return L.labels(Object.assign({}, o, { gap: 6, width: o.width || 150 }));
+    /* a side name's words stand 13 units out from their margin's edge: never wider than reaches E inside the picture */
+    var wSide = o.width || 150;
+    if (o.items.some(function (q) { return q.side === 'L'; })) wSide = Math.min(wSide, o.left - 13 + 2 - E);
+    if (o.items.some(function (q) { return q.side === 'R'; })) wSide = Math.min(wSide, vb.bw + 2 - E - o.right - 13);
+    /* a band whose names cannot all stand clear of each other in two lines has them a little smaller, down to .7 of their size
+       (9.8 px or more on the screen, never under the floor of 9.6; the Variation Lab stops at .875), before any is wrapped into a third line past the picture's edge:
+       station 4's Nephrons at 1280 px holds five names over a narrow picture */
+    var f = f0, nl = 2;
+    function fits(ff, n) {
+      return ['T', 'B'].every(function (sd) {
+        var it = o.items.filter(function (q) { return q.side === sd && !q.hidden; });
+        return !it.length || L.labelBand(it, { font: ff, bandL: o.bandL, bandR: o.bandR, left: o.left, right: o.right, lines: n, measure: measure }).fits;
+      });
+    }
+    if (!fits(f0, 2)) {
+      var found = false;
+      for (var k = 1; k <= 12 && !found; k++) if (fits(f0 * (1 - .025 * k), 2)) { f = f0 * (1 - .025 * k); found = true; }
+      /* names anchored too close together to stand side by side in two lines at any size (station 4's three names on its cortex
+         micrograph, 1280 px) take three lines, and on a picture that carries its own names the band's lines end a line lower,
+         so the third line still stands E inside the edge (it had been cut by the picture's top) */
+      if (!found && lay.inPic) { f = f0; nl = 3; o.bandT = Math.max(o.bandT, E + f0 * 3.92); }
+    }
+    return L.labels(Object.assign({}, o, { font: f, gap: 6, width: Math.max(40, wSide), lines: nl, measure: measure }));
   }
 
   /* a key on the picture never covers a name: lifted just above any name of the bottom band it would cover (audit 2, 4 Dec 2026:
@@ -412,6 +472,7 @@
     /* the button row too: it settles to one row after the first drawing (labs-shared/picbuttons fits its words), and the
        picture must then take the room it gives back (29 Nov 2026: the anaerobic picture stayed 35 px short) */
     if (ro) { ro.observe(root); ro.observe(bar); }
+    whenFonts(function () { if (root.isConnected && lay) place(); });   /* the names, measured again in the page's own font */
     return {
       el: root, fig: fig, pill: pill, names: names, paint: paint, full: full,
       press: function (id) { Object.keys(btn).forEach(function (k) { if (!/--act\b/.test(btn[k].className)) btn[k].setAttribute('aria-pressed', k === id ? 'true' : 'false'); }); },

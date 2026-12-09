@@ -40,10 +40,13 @@
   /* particles along a route, at one speed for every substance: n of them, spaced evenly, entering and leaving softly */
   /* front: how far the flow has come from its source, as a part of the route (a flow that has just been chosen comes out of its
      source, never along its whole route at once: the films' rule); left out, the whole route flows */
+  /* speed: the body's units a second, on the part of the route shown (from, to). Until 9 Dec 2026 it was divided by the whole
+     route's length, so a flow shown on part of its route crawled: the urea leaving the liver (0 to .12 of its route) moved at an
+     twelfth of the amino acids' speed ("it's moving so slow ... same speed as the amino acids come in", Daniel) */
   function along(c, B, rt, t, n, draw, speed, from, to, front) {
-    var a = from || 0, b = to == null ? 1 : to, fr = front == null ? 2 : front;
+    var a = from || 0, b = to == null ? 1 : to, fr = front == null ? 2 : front, len = rt.len * Math.max(.01, b - a);
     for (var i = 0; i < n; i++) {
-      var u = ((t * (speed || 26) / rt.len + i / n) % 1); if (u > fr) continue;
+      var u = ((t * (speed || 26) / len + i / n) % 1); if (u > fr) continue;
       var k = lerp(a, b, u), p = clear(B, rt, k), al = Math.min(1, Math.min(u, 1 - u) * 10, (fr - u) * 8);
       draw(c, p[0], p[1], al, i, k);
     }
@@ -433,7 +436,7 @@
              carries others with it) */
           var rt = A.R[N.S.rt], ob = N.still ? 1 : seg(N.age, N.S.T, N.S.T + .6);   /* the others come in softly when the first pass ends */
           if (showL) {
-            if (N.built) along(c, B, rt, t, 6, function (cc, x, y, al) { P.co2(cc, x, y, 4, al * .55 * ob); }, 50, 0, rt.marks.lung);
+            if (N.built) along(c, B, rt, t, 6, function (cc, x, y, al) { P.co2(cc, x, y, 4, al * .55 * ob); }, 50 * rt.marks.lung, 0, rt.marks.lung);   /* as it was before along() took the part shown */
             if (N.built || N.st === 3) A.puff(c, B, P, N.tau - 10, 4.6, N.built ? ob : sf, OCC);
           } else if (N.built) {
             [A.R.urea, A.R.urea2].forEach(function (r) { along(c, B, r, t, 5, function (cc, x, y, al) { P.urea(cc, x, y, 4.4, al * .55 * ob); }, 40); });
@@ -552,7 +555,7 @@
           along(c, B, A.R.portal, t, 6, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al, -.8 + i); }, 22);
           /* deamination: the urea it forms leaves the liver in the hepatic vein, towards the vena cava and the heart (Daniel, 9 Dec 2026:
              "you're getting amino acids and then urea is basically leaving"); it leaves across the picture's top edge */
-          if (cur === 'deam') along(c, B, A.R.urea, t, 4, function (cc, x, y, al) { P.urea(cc, x, y, 5.4, al); }, 16, 0, .12);
+          if (cur === 'deam') along(c, B, A.R.urea, t, 4, function (cc, x, y, al) { P.urea(cc, x, y, 5.4, al); }, 22, 0, .12);   /* the amino acids' speed: amino acids in, urea out */
           /* the way the amino acids take, under the window, and in Deamination the urea's way out (Daniel, 9 Dec 2026: "for everything that has
              a pathway ... state the pathway") */
           /* one list, short, so the key under it never covers it (tools/space-check.mjs at 1280 px): in Deamination it goes on with the urea */
