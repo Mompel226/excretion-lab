@@ -696,9 +696,12 @@
      left side), apart, so their names' lines never meet (Daniel: the tag of one covered the other's); tube: the first
      tubule's middle and its wall's outer edge (ro) */
   var MIC = {
-    cortex: { src: 'assets/photos/mic-cortex-900.jpg', title: 'Cortex: micrograph', c: [470, 360], w: 620, ring: [[443, 245, 88], [683, 462, 86]],
+    /* both shown at ONE magnification, 360 of the file's pixels across, about 1.7 times the first view's (Daniel, 9 Dec 2026, of the
+       names of the space, the glomerulus and the capsule: "It's impossible to tell the different structures apart. They seem to be
+       all of the labels pointing to the glomerulus"): one glomerulus, one tubule, each large enough for its parts to be told apart */
+    cortex: { src: 'assets/photos/mic-cortex-900.jpg', title: 'Cortex: micrograph', c: [450, 250], w: 360, ring: [[443, 245, 88]],
       glom: { c: [443, 244], r: 58 }, caps: [507, 232], space: [392, 262] },
-    medulla: { src: 'assets/photos/mic-medulla-900.jpg', title: 'Medulla: micrograph', c: [420, 640], w: 620, ring: [[240, 632, 62], [515, 640, 54]],
+    medulla: { src: 'assets/photos/mic-medulla-900.jpg', title: 'Medulla: micrograph', c: [338, 636], w: 360, ring: [[240, 632, 62]],
       tube: { c: [240, 632], ro: 46 } } };
   Views.add('kidcut', function (spec, ctx) {
     var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME, NP = A.nephron(), Lb = X.lobe;
@@ -1012,6 +1015,25 @@
     var NP = A.nephron(), U = NP.U, W = 600, H = 560, t = 0, cur = null, L0 = { x: 0, y: 0, s: 1 };
     var TUBE_PART = { pct: [0, U.pct1], loop: [U.pct1, U.lh1], dct: [U.lh1, U.dct1], duct: [U.cd0 - .02, 1] };
     function lay() { var s = Math.min((W - 16) / NP.W, (H - 104) / NP.H); L0 = { s: s, x: (W - NP.W * s) / 2, y: (H - NP.H * s) / 2 }; }
+    /* an arrow in the drawing's units, amber over a dark edge: what crosses, and which way */
+    function arrow(c, a, b, w) {
+      var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, hl = Math.min(7, l * .45), hw2 = hl * .62;
+      var tip = b, base = [b[0] - ux * hl, b[1] - uy * hl];
+      [['rgba(14,29,46,.9)', w + 2.6], ['#FFC94D', w]].forEach(function (s2, k) {
+        c.strokeStyle = s2[0]; c.lineWidth = s2[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(base[0], base[1]); c.stroke();
+        c.beginPath(); c.moveTo(tip[0] + ux * (k ? 0 : 1.6), tip[1] + uy * (k ? 0 : 1.6)); c.lineTo(base[0] - uy * (hw2 + (k ? 0 : 1.4)), base[1] + ux * (hw2 + (k ? 0 : 1.4))); c.lineTo(base[0] + uy * (hw2 + (k ? 0 : 1.4)), base[1] - ux * (hw2 + (k ? 0 : 1.4))); c.closePath(); c.fillStyle = s2[0]; c.fill(); });
+    }
+    /* ultrafiltration: out of the glomerulus's capillaries, into the space inside the Bowman's capsule (never towards its opening) */
+    function ultraArrows(c) { var G = NP.G; [100, 150, 200, 250, 300].forEach(function (d) { var r = d * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
+      arrow(c, [G.cx + co * 17, G.cy + si * 17], [G.cx + co * (G.R - 4), G.cy + si * (G.R - 4)], 2.4); }); }
+    /* selective reabsorption: from the filtrate, across the wall, into the blood in the capillary beside the tubule; in the proximal
+       convoluted tubule most of all (three arrows), then a little in the loop and the distal convoluted tubule, and water from the
+       collecting duct into the vessel beside it. some: only the proximal tubule's, for the two stages */
+    function reabArrows(c, some) {
+      var us = some ? [.05, .1, .15] : [.05, .1, .15, U.medA + .03, (U.dct0 + U.dct1) / 2];
+      us.forEach(function (u) { arrow(c, NP.at(u, 0), NP.at(u, NP.coff(u) + 1), 2.2); });
+      if (!some) { var d0 = NP.at(.9, 0), vr = NP.VR.at(NP.VR.near(d0)); arrow(c, d0, [vr[0], vr[1]], 2.2); }
+    }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
       fit: function (a) { W = a ? Math.max(520, Math.round(H * a)) : 600; scene.W = W; },
@@ -1020,33 +1042,50 @@
           lay();
           c.save(); D.rr(c, L0.x, L0.y, NP.W * L0.s, NP.H * L0.s, 12); c.clip(); c.translate(L0.x, L0.y); c.scale(L0.s, L0.s);
           NP.ground(c, 0, NP.W, .35); NP.body(c, {});
-          /* the part pressed stays clear and the rest is veiled */
-          if (cur === 'glom') NP.spot(c, [{ circle: [NP.G.cx - 3, NP.G.cy, 31] }]);
+          /* the part pressed stays clear and the rest is veiled; a card that names several parts lights them all (Daniel, 9 Dec 2026:
+             "whatever is mentioned on the right should be labeled on the left. It should match"), with arrows where something crosses */
+          var G = NP.G, WHOLE = [{ pts: NP.TUBE.pts, w: 16 }, { circle: [G.cx, G.cy, G.R + 8] }, { pts: NP.AFF.pts, w: 11 }, { pts: NP.VEIN.pts, w: 8 }].concat(NP.NETL.map(function (ln) { return { pts: ln.pts, w: 5 }; }));
+          if (cur === 'whole') {}   /* the whole nephron and its vessels: nothing veiled, every part named */
+          else if (cur === 'stages') NP.spot(c, [{ circle: [G.cx, G.cy, G.R + 8] }, { pts: NP.TUBE.pts, w: 16 }].concat(NP.NETL.map(function (ln) { return { pts: ln.pts, w: 5 }; })));
+          else if (cur === 'ultra') NP.spot(c, [{ circle: [G.cx, G.cy, G.R + 8] }, { pts: NP.AFF.pts, w: 11 }]);
+          else if (cur === 'reab') NP.spot(c, [{ pts: NP.TUBE.pts, w: 16 }, { pts: NP.VEIN.pts, w: 8 }].concat(NP.NETL.map(function (ln) { return { pts: ln.pts, w: 5 }; })));
+          else if (cur === 'urine') NP.spot(c, [{ pts: NP.TUBE.part(U.cd0 - .02, 1).pts, w: 16 }]);
+          else if (cur === 'glom') NP.spot(c, [{ circle: [NP.G.cx - 3, NP.G.cy, 31] }]);
           else if (cur === 'capsule') NP.spot(c, [{ pts: NP.CAPS.pts, w: 7 }]);
           else if (cur === 'vessels') NP.spot(c, [{ pts: NP.AFF.pts, w: 11 }, { pts: NP.VEIN.pts, w: 8 }].concat(NP.NETL.map(function (ln) { return { pts: ln.pts, w: 5 }; })).concat(NP.KNOT.map(function (ln) { return { pts: ln.pts, w: 5.5 }; })));
           else if (TUBE_PART[cur]) NP.spot(c, [{ pts: NP.TUBE.part(TUBE_PART[cur][0], TUBE_PART[cur][1]).pts, w: cur === 'loop' ? 12.5 : 16 }]);
+          if (cur === 'stages' || cur === 'ultra') ultraArrows(c);
+          if (cur === 'stages' || cur === 'reab') reabArrows(c, cur === 'stages');
           c.restore();
         });
       },
       labels: function () {
         var L = [];
         function lab(id, text, x, y, side) { L.push({ id: id, text: text, x: L0.x + x * L0.s, y: L0.y + y * L0.s, side: side }); }
-        var bend = NP.at(U.bend, 0);
-        if (!cur || cur === 'glom') lab('g', 'glomerulus', 71, 96, 'T');
-        if (!cur || cur === 'capsule') lab('c', 'Bowman’s capsule', 124, 85, 'T');
-        if (!cur || cur === 'pct') lab('p', 'proximal convoluted tubule', 296, 66, 'T');
-        if (!cur || cur === 'loop') lab('l', 'loop of Henle', bend[0], bend[1], 'B');
-        if (!cur || cur === 'dct') lab('dc', 'distal convoluted tubule', 455, 154, 'T');
-        if (!cur || cur === 'duct') lab('d', 'collecting duct', 536, 446, 'B');
+        var bend = NP.at(U.bend, 0), G = NP.G, both = cur === 'whole' || cur === 'stages' || cur === 'ultra';
+        if (!cur || cur === 'glom' || both) lab('g', 'glomerulus', 71, 96, 'T');
+        if (!cur || cur === 'capsule' || both) lab('c', 'Bowman’s capsule', 124, 85, 'T');
+        if (!cur || cur === 'pct' || cur === 'reab') lab('p', cur === 'reab' ? 'proximal convoluted tubule: most of it' : 'proximal convoluted tubule', 296, 66, 'T');
+        if (cur === 'whole') lab('t', 'tubule', 296, 66, 'T');
+        if (!cur || cur === 'loop' || cur === 'reab') lab('l', 'loop of Henle', bend[0], bend[1], 'B');
+        if (!cur || cur === 'dct' || cur === 'reab') lab('dc', 'distal convoluted tubule', 455, 154, 'T');
+        if (!cur || cur === 'duct' || cur === 'reab') lab('d', 'collecting duct', 536, 446, 'B');
+        /* the two processes, named on their arrows; and what is left */
+        if (cur === 'stages' || cur === 'ultra') lab('u', 'ultrafiltration', G.cx + 8, G.cy + G.R - 6, 'B');
+        if (cur === 'stages') { var rq = NP.at(.1, NP.coff(.1) * .55); lab('sr', 'selective reabsorption', rq[0], rq[1], 'B'); lab('f', 'filtrate', 296, 66, 'T'); }
+        if (cur === 'stages') lab('ur', 'urine', 536, 470, 'B');
+        if (cur === 'urine') lab('ur', 'urine: to the ureter', 536, 470, 'B');
+        if (cur === 'urine') lab('d', 'collecting duct', 536, 300, 'T');
+        if (cur === 'reab') lab('k', 'blood capillaries', 240, 172, 'B');
         /* each vessel named where a line reaches it and crosses nothing: the arteriole from above, the capillaries under the first
            bend of the tubule from below, the vein on the side away from the picture's i: it runs up the picture's right edge, and the i
            stands at the foot of a picture whose names lie on it (a laptop) but at its top corner when the names stand in bands (a phone;
            css/excretion.css .pinfo). Named from below on a laptop the i covered the name; from above on a phone it covered the pin */
-        if (cur === 'vessels') { lab('a', 'from the renal artery', 30, 60, 'T'); lab('k', 'blood capillaries', 240, 172, 'B'); var up = V && V.el.classList.contains('is-inpic'), vq = NP.VEIN.at(NP.VEIN.near([NP.NET.VX, up ? 62 : 226])); lab('v', 'to the renal vein', vq[0], vq[1], up ? 'T' : 'B'); }
+        if (cur === 'vessels' || cur === 'whole') { lab('a', 'from the renal artery', 30, 60, 'T'); lab('k', 'blood capillaries', 240, 172, 'B'); var up = V && V.el.classList.contains('is-inpic'), vq = NP.VEIN.at(NP.VEIN.near([NP.NET.VX, up ? 62 : 226])); lab('v', 'to the renal vein', vq[0], vq[1], up ? 'T' : 'B'); }
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels: the glomerulus in the Bowman’s capsule, the proximal convoluted tubule, the loop of Henle, the distal convoluted tubule, the collecting duct, and the capillaries round them.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'One nephron with its blood vessels; each card lights and names the parts it names, with arrows where something crosses: ultrafiltration out of the glomerulus into the Bowman’s capsule, selective reabsorption from the tubule into the blood. The glomerulus in the Bowman’s capsule, the proximal convoluted tubule, the loop of Henle, the distal convoluted tubule, the collecting duct, and the capillaries round them.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['glom', 'Glomerulus'], ['capsule', 'Capsule'], ['pct', 'Proximal tubule'], ['loop', 'Loop of Henle'], ['dct', 'Distal tubule'], ['duct', 'Collecting duct'], ['vessels', 'Blood vessels']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     function sync() { pressAll(V, ['glom', 'capsule', 'pct', 'loop', 'dct', 'duct', 'vessels'], cur); V.names(); V.paint(); }
