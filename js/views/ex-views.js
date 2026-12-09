@@ -549,10 +549,15 @@
       margins: function () { var x0 = B.to([403, 689])[0] + 10; return [60, W - x0, Math.max(50, PN.x - 8 - (x0 + 13))]; },
       draw: function (c) {
         sc(c, W, H, '#11283C', '#0A1826', function () {
-          B.draw(c, [['base', .9], ['bigart', .5], ['vc', .6], ['liver', cur === 'portal' || !cur ? 1 : .8], ['stomach', .45], ['gut', 1], ['colon', .5], ['kidneys', .35]]);
+          /* the liver is lit in every state: each button's story happens in it. Until 10 Dec 2026 it was lit only at rest and in To the liver,
+             so in Assimilation, Excess and Deamination the eye went to the intestine (Daniel: "the liver is not highlighted anymore, only
+             the mesentery"). In those three the small intestine (faint, under tools/lit-audit.mjs's 0.45) and the hepatic portal vein step back; the amino acids in the
+             vein, and in Deamination the hepatic vein, stay as they are */
+          var inCell = cur === 'assim' || cur === 'excess' || cur === 'deam';
+          B.draw(c, [['base', .9], ['bigart', .5], ['vc', .6], ['liver', 1], ['stomach', .45], ['gut', inCell ? .4 : 1], ['colon', .5], ['kidneys', .35]]);
           /* the two veins of its story, and the vena cava above the liver: amino acids in, urea out (the hepatic artery is not drawn: js/ex-art.js TREE) */
-          B.tubes(c, 1, ['portal', 'hepV'], true);
-          if (cur === 'portal' || !cur) { B.glow(c, 'liver', '255,190,150', .15); }
+          B.tubes(c, inCell ? .75 : 1, ['portal']); B.tubes(c, 1, ['hepV'], true);
+          B.glow(c, 'liver', '255,190,150', .15);
           along(c, B, A.R.portal, t, 6, function (cc, x, y, al, i) { P.amino(cc, x, y, 5, al, -.8 + i); }, 22);
           /* deamination: the urea it forms leaves the liver in the hepatic vein, towards the vena cava and the heart (Daniel, 9 Dec 2026:
              "you're getting amino acids and then urea is basically leaving"); it leaves across the picture's top edge */
