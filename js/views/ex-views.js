@@ -696,8 +696,11 @@
   Views.add('kidcut', function (spec, ctx) {
     var W = 600, H = 560, cur = null, X = global.ExKidney, F = X.FRAME, NP = A.nephron(), Lb = X.lobe;
     /* zk: 0 the whole kidney, 1 the lobe, 2 the one nephron with the micrographs; ZT: where it is going. At the lobe it holds for
-       HOLD seconds, one nephron lit (hold counts them). With reduced motion, or in a still capture, it is there at once */
-    var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 4.2, HOLD = 3.2, hold = 0;   /* the hold long enough to read the lobe's names */
+       HOLD seconds (hold counts them), slowly (Daniel, 9 Dec 2026: "make it slow when you first show the up close ... you don't have
+       the time to really see everything"): first the lobe as it is, every nephron to scale, the cortex, the medulla, the glomeruli and
+       how many nephrons a kidney has named (PH1); then one nephron lit, its parts named (PH2); then the move on into it. With reduced
+       motion, or in a still capture, it is there at once */
+    var zk = 0, ZT = 0, ZDUR = 3.6, ZDUR2 = 4.2, HOLD = 10.4, hold = 0, PH1 = [.5, 5], LIT = [5, 5.8], PH2 = [5.8, HOLD - .4];
     var img = new Image(); img.onload = function () { img.ok = true; if (V) V.paint(); }; img.src = PHOTO.src;
     Object.keys(MIC).forEach(function (id) { var m = MIC[id]; m.img = new Image(); m.img.onload = function () { m.img.ok = true; if (V) V.paint(); }; m.img.src = m.src; });
     /* the photograph's own points, measured on it (tools/kidney-points.py): the dark outer band, the striped inner band, the pale middle */
@@ -756,10 +759,16 @@
     function morph(c, k, n, zoom, m, a) {
       if (a <= .01) return;
       var N = LAY.neph, ls = Math.hypot(k.lobePt(10, 0)[0] - k.lobePt(0, 0)[0], k.lobePt(10, 0)[1] - k.lobePt(0, 0)[1]) / 10, zf = Math.hypot(zoom([1, 0])[0] - zoom([0, 0])[0], zoom([1, 0])[1] - zoom([0, 0])[1]);
-      var dq = Lb.ducts[Lb.rays.indexOf(n.ray)] || [], end = n.path[n.path.length - 1];
-      var tubA = even(n.path.map(function (q) { return zoom(k.lobePt(q[0], q[1])); }), 120);
+      var dq = Lb.ducts[Lb.rays.indexOf(n.ray)] || [], end = n.path[n.path.length - 1], M = n.mark, U = NP.U, Wd = Lb.WID;
+      /* part onto part, so each part of the lobe's nephron becomes the same part of the drawing: the coil the proximal convoluted
+         tubule, the way down the descending limb, the way up the ascending limb, the rest the distal convoluted tubule */
+      var cuts = [[0, M.coil, 0, U.pct1, 36], [M.coil, M.bend, U.pct1, U.bend, 30], [M.bend, M.asc, U.bend, U.dct0, 30], [M.asc, n.path.length - 1, U.dct0, U.cd0, 24]];
+      var tubA = [], tubF = [];
+      cuts.forEach(function (q) {
+        tubA = tubA.concat(even(n.path.slice(q[0], q[1] + 1).map(function (p) { return zoom(k.lobePt(p[0], p[1])); }), q[4]));
+        tubF = tubF.concat(even(NP.TUBE.part(q[2], q[3]).pts.map(nephPt), q[4])); });
       var dA = even(dq.filter(function (q) { return q[1] >= end[1] - 2; }).map(function (q) { return zoom(k.lobePt(q[0], q[1])); }), 40);
-      var tubF = even(NP.TUBE.part(0, NP.U.cd0).pts.map(nephPt), 120), dF = even(NP.TUBE.part(NP.U.cd0, 1).pts.map(nephPt), 40);
+      var dF = even(NP.TUBE.part(NP.U.cd0, 1).pts.map(nephPt), 40);
       function line(A, F, w0, w1) {
         var P = A.map(function (p, i) { return [lerp(p[0], F[i][0], m), lerp(p[1], F[i][1], m)]; }), w = lerp(w0, w1, m);
         c.beginPath(); P.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
@@ -767,9 +776,9 @@
         c.strokeStyle = 'rgba(46,112,150,' + (.9 * m).toFixed(3) + ')'; c.lineWidth = w * .5; c.stroke();
       }
       c.save(); c.globalAlpha *= a; c.lineCap = 'round'; c.lineJoin = 'round';
-      if (dA.length > 1) line(dA, dF, 2.4 * ls * zf, 15 * N.s);
-      line(tubA, tubF, 1.3 * ls * zf, 12 * N.s);
-      var gA = zoom(k.lobePt(n.gx, n.gy)), gF = nephPt([NP.G.cx, NP.G.cy]), gp = [lerp(gA[0], gF[0], m), lerp(gA[1], gF[1], m)], r = lerp(4.6 * ls * zf, NP.G.R * N.s, m);
+      if (dA.length > 1) line(dA, dF, Wd.cd[0] * ls * zf, 15 * N.s);
+      line(tubA, tubF, Wd.pct * ls * zf, 12 * N.s);
+      var gA = zoom(k.lobePt(n.gx, n.gy)), gF = nephPt([NP.G.cx, NP.G.cy]), gp = [lerp(gA[0], gF[0], m), lerp(gA[1], gF[1], m)], r = lerp(Wd.corp / 2 * ls * zf, NP.G.R * N.s, m);
       c.beginPath(); c.arc(gp[0], gp[1], r, 0, TAU); c.fillStyle = '#F3DDB6'; c.fill(); c.strokeStyle = '#8A5416'; c.lineWidth = 1.2; c.stroke();
       c.beginPath(); c.arc(gp[0], gp[1], r * .62, 0, TAU); c.fillStyle = '#C8372E'; c.fill();
       c.restore();
@@ -808,7 +817,7 @@
         if (zk === ZT) return;
         if (ZT > zk) {
           if (zk < 1) zk = Math.min(1, zk + dt / ZDUR);
-          else if (hold < HOLD) { var h0 = hold; hold += dt; if (V && ((h0 < .5) !== (hold < .5) || (h0 < HOLD - .4) !== (hold < HOLD - .4))) V.names(); }   /* at the lobe: a moment with one nephron lit, its parts named */
+          else if (hold < HOLD) { var h0 = hold; hold += dt; if (V && [PH1[0], PH1[1], PH2[0], PH2[1]].some(function (b) { return (h0 < b) !== (hold < b); })) V.names(); }   /* at the lobe: its names, then one nephron lit and its parts named */
           else zk = Math.min(ZT, zk + dt / ZDUR2);
         } else { zk = zk > 1 ? Math.max(1, zk - dt / 1.2) : Math.max(ZT, zk - dt / ZDUR); if (zk <= 1) hold = 0; }
         if (zk === ZT && V) V.names();
@@ -838,9 +847,11 @@
           if (ca > .01) {
             c.save(); c.globalAlpha *= ca; D.rr(c, cx0, R.y, cw, R.h, 10); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(cx0, R.y, cw, R.h);
             if (e2 > 0) { c.translate(mv[0], mv[1]); c.scale(zf, zf); c.translate(-pc[0], -pc[1]); }
-            X.scene(c, k, zk >= 1 ? { hi: Lb.trace, dim: zk > 1 ? 1 : .85 * seg(hold, 0, .6) } : { light: zk === 0 ? cur : null });
+            X.scene(c, k, zk >= 1 ? { hi: Lb.trace, dim: zk > 1 ? 1 : .85 * seg(hold, LIT[0], LIT[1]) } : { light: zk === 0 ? cur : null });
             c.restore();
           }
+          /* while the lobe holds: a scale bar, 5 mm, for a drawing in which every part has its real size */
+          X.scaleBar(c, k, zk >= 1 ? seg(hold, .3, .9) * (1 - seg(e2, 0, .08)) : 0, A.wayFs(c));
           if (e2 > .28 && e2 < .97) morph(c, k, n, zoom, ease(seg(e2, .38, .8)), (1 - seg(e2, .82, .96)) * seg(e2, .28, .4));
           if (e2 > 0) nephStage(c, e2);
         });
@@ -851,12 +862,23 @@
         var k = camNow();
         function at(id, text, p, side) { L.push({ id: id, text: text, x: p[0], y: p[1], side: side }); }
         /* while the lobe holds, its parts are named, on the nephron that is lit (Daniel, 9 Dec 2026: "There are no labels") */
-        if (zk === 1 && ZT === 2 && hold >= .5 && hold < HOLD - .4) {
+        var ph1 = hold >= PH1[0] && hold < PH1[1], ph2 = hold >= PH2[0] && hold < PH2[1];
+        if (zk === 1 && ZT === 2 && (ph1 || ph2)) {
           var nl = Lb.neph[Lb.trace], lp = k.lobePt;
           at('lc', 'cortex', lp(Lb.H0 + 6, -30), 'L'); at('lm', 'medulla', lp(Lb.H0 * .42, Lb.DP * .55), 'L');
-          at('lg', 'glomerulus', lp(nl.gx, nl.gy - 4), 'T');
-          at('ll', 'loop of Henle', lp(Lb.cx(nl.gx + nl.side * 7.6, nl.depth), nl.depth + 1.5), 'R');
-          at('ld', 'collecting duct', lp(Lb.cx(nl.ray, Lb.DP * .7), Lb.DP * .7), 'R');
+          if (ph1) {
+            /* the lobe as it is: the glomeruli, one for each nephron, and how many a kidney has (Daniel: "state that there are millions
+               of those and not just the few") */
+            var gt = Lb.neph.reduce(function (b, m) { return Math.abs(m.gx + Lb.H0 * .3) < 12 && (!b || m.gy < b.gy) ? m : b; }, null);
+            at('l1', 'glomeruli: one for each nephron', lp(gt.gx, gt.gy - Lb.WID.corp / 2), 'T');
+            var rm = Lb.rays.reduce(function (b, r) { return Math.abs(r + Lb.H0 * .5) < Math.abs(b + Lb.H0 * .5) ? r : b; }, Lb.rays[0]);
+            at('l2', 'nephrons: about a million in each kidney', lp(Lb.cx(rm, Lb.DP * .3), Lb.DP * .3), 'R');
+          } else {
+            var dp = Lb.ductPt(nl.ray, Lb.DP * .62);
+            at('lg', 'glomerulus', lp(nl.gx, nl.gy - Lb.WID.corp / 2), 'T');
+            at('ll', 'loop of Henle', lp(Lb.cx(nl.loopX, nl.depth + .4), nl.depth + .4), 'R');
+            at('ld', 'collecting duct', lp(dp[0], dp[1]), 'R');
+          }
           return L;
         }
         if (zk !== ZT) return L;   /* no other names while it moves: they come when it stops */
@@ -884,16 +906,17 @@
         return L;
       }
     };
-    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons: the glomeruli in the cortex, the loops of the tubules and the collecting ducts in the medulla. One nephron is lit, and the drawing moves into it: one nephron, its glomerulus in the cortex and its loop of Henle and collecting duct in the medulla, beside a micrograph of each region: round glomeruli among the tubules in the cortex; in the medulla, no glomeruli, only tubules and ducts cut across.', barLabel: 'Choose a part', liveNames: false,
+    var V = RV({ scene: scene, fill: true, noPause: true, aria: 'A lamb’s kidney cut lengthways, beside a drawing of a kidney cut the same way and at the same size: the cortex, the medulla in eight pyramids, the pelvis and the ureter. Nephrons: the drawing moves into one part of it, from the surface to the pelvis, and shows its nephrons, every part at its real size, with a scale bar of 5 mm: a few hundred glomeruli, tiny dots in the cortex, and the thin loops of the tubules and the collecting ducts in the medulla. A kidney has about a million nephrons. One nephron is lit, and the drawing moves into it: one nephron, its glomerulus in the cortex and its loop of Henle and collecting duct in the medulla, beside a micrograph of each region: round glomeruli among the tubules in the cortex; in the medulla, no glomeruli, only tubules and ducts cut across.', barLabel: 'Choose a part', liveNames: false,
       buttons: [['cortex', 'Cortex'], ['medulla', 'Medulla'], ['pelvis', 'Pelvis'], ['nephrons', 'Nephrons']],
       onButton: function (id) { cur = id; ctx.pick(id, { stay: true }); sync(); } });
     function sync() {
-      ZT = cur === 'nephrons' ? 2 : 0; if (V.isStill() || global.__rsFreeze) { zk = ZT; hold = ZT ? HOLD : 0; }
+      ZT = cur === 'nephrons' ? 2 : 0; if (ZT && X.prepare) X.prepare();   /* the lobe's many nephrons drawn once, at the press, before anything moves */
+      if (V.isStill() || global.__rsFreeze) { zk = ZT; hold = ZT ? HOLD : 0; }
       pressAll(V, ['cortex', 'medulla', 'pelvis', 'nephrons'], cur); V.names(); V.paint();
     }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'A real lamb’s kidney cut lengthways, and a drawing of a kidney cut the same way',
-      credit: 'Photograph: Jurfeld, Kidney of lamb 6, Wikimedia Commons, CC BY 4.0, cropped. Drawing: drawn for this lab, a human kidney (eight pyramids) in the outline of the photograph, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: only a few are drawn. Micrographs: Jpogi, Kidney-Cortex and Kidney-medulla, Wikimedia Commons, public domain, cropped.',
+      credit: 'Photograph: Jurfeld, Kidney of lamb 6, Wikimedia Commons, CC BY 4.0, cropped. Drawing: drawn for this lab, a human kidney (eight pyramids) in the outline of the photograph, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: the few hundred of one thin slice are drawn, every part at its real size. Micrographs: Jpogi, Kidney-Cortex and Kidney-medulla, Wikimedia Commons, public domain, cropped.',
       focus: function (part) { cur = part || null; sync(); } };
   });
 

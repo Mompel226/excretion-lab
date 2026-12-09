@@ -222,75 +222,170 @@
       if (Math.abs(a[0]) < H0 - 8 && a[1] < 4 && a[1] > -TC - 30) stems.push({ x: a[0], vx: v[0], top: 0 }); });
     stems.sort(function (a, b) { return a.x - b.x; });
     stems.forEach(function (s) { s.top = surf(s.x) + 4; });
-    /* the collecting ducts rise between the stems (the medullary rays) */
-    var rays = []; for (var i = 0; i < stems.length - 1; i++) rays.push((stems[i].x + stems[i + 1].x) / 2);
-    /* three glomeruli along each stem, at three heights in the cortex, on alternate sides; the deeper the glomerulus, the deeper its
-       loop (Holly Fischer, OpenStax 25.9) */
+    /* TO SCALE (Daniel, 9 Dec 2026: "make sure that the sizing of these tubules that you're drawing is the accurate one ... state
+       that there are millions of those and not just the few"). The outline is 946 units long and a human kidney about 11 cm, so one
+       unit is about 0.116 mm (MM units make a millimetre): the cortex comes out 8 mm thick and the pyramid 2 cm deep, as they are.
+       Every part has its real width (Ross and Pawlina, Histology: A Text and Atlas, the urinary system; Kriz and Kaissling, in
+       Seldin and Giebisch's The Kidney): a renal corpuscle (the glomerulus in its capsule) about 0.2 mm across, a proximal tubule
+       about 0.06 mm, a thin limb of the loop about 0.02 mm, the thick ascending limb and the distal tubule about 0.035 mm, a
+       collecting duct about 0.045 mm in the cortex and up to about 0.2 mm where it opens on the papilla. The medullary rays (each
+       with its collecting duct) stand about 1 mm apart, the glomeruli fill the cortex between them (none in its outer half
+       millimetre), and about one loop in seven is long, reaching deep into the medulla: those of the glomeruli nearest the
+       medulla. A human kidney has about a million nephrons (Bertram et al. 2011, Pediatric Nephrology 26: 1529, about 900 000 on
+       average, 200 000 to 2.7 million): a slice as thin as one glomerulus holds a few hundred, and a few hundred are drawn. */
+    var MM = 1 / .116, WID = { corp: .2 * MM, knot: .15 * MM, pct: .06 * MM, thin: .022 * MM, thick: .035 * MM, cd: [.045 * MM, .09 * MM, .18 * MM] };
+    var seed = 13; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    /* the rays: in each gap between two small arteries, as many 1 mm lobules as fit, so that each artery stands in the middle of its
+       own lobule's cortex; then on, 1 mm apart, to the lobe's sides */
+    var rays = [], si, j;
+    for (si = 0; si < stems.length - 1; si++) { var a0 = stems[si].x, gap = stems[si + 1].x - a0, kk = Math.max(1, Math.round(gap / MM));
+      for (j = 0; j < kk; j++) rays.push(a0 + gap * (j + .5) / kk); }
+    for (var xl = stems[0].x - gapOf(0) / 2; xl > -H0 + 3; xl -= MM) rays.unshift(xl);
+    for (var xr = stems[stems.length - 1].x + gapOf(stems.length - 2) / 2; xr < H0 - 3; xr += MM) rays.push(xr);
+    function gapOf(i) { var g = stems[i + 1].x - stems[i].x; return g / Math.max(1, Math.round(g / MM)); }
+    /* the glomeruli: in each lobule's cortex, between its two rays, from half a millimetre under the surface down to the medulla,
+       about every 0.4 mm; each nephron runs to the nearer ray (side: -1 the left one, 1 the right one) */
     var neph = [];
-    stems.forEach(function (st, si) {
-      [[-42, .3], [-28, .5], [-13, .72]].forEach(function (h, k) {
-        var sd = (k + si) % 2 ? 1 : -1, ray = null, bd = 1e9;
-        rays.forEach(function (r) { if ((r - st.x) * sd > 0 && Math.abs(r - st.x) < bd) { bd = Math.abs(r - st.x); ray = r; } });
-        if (ray === null || h[0] < surf(st.x) + 9) return;
-        neph.push({ stem: st, gx: st.x + sd * 6.5, gy: h[0], side: sd, depth: h[1] * DP, ray: ray, long: k === 2 });
-      });
-    });
+    for (var ri = 0; ri < rays.length - 1; ri++) {
+      var rL = rays[ri], rR = rays[ri + 1], xc = (rL + rR) / 2, wl = rR - rL, top = surf(xc) + .5 * MM;
+      for (var gy = top + rnd() * 2; gy < -1.4; gy += 2.9 + rnd() * 1.3) {
+        var gx = xc + (rnd() - .5) * wl * .5, sd = gx < xc ? -1 : 1, f = (gy - top) / -top;
+        var lg = (f > .8 && rnd() < .8) || rnd() < .025;
+        neph.push({ gx: gx, gy: gy, side: sd, ray: sd < 0 ? rL : rR, long: lg, depth: lg ? DP * (.5 + .44 * rnd()) : DP * (.13 + .17 * f + .06 * rnd()) });
+      }
+    }
+    /* each nephron's way, part by part, each part with its own width: the proximal convoluted tubule folded to and fro between the
+       glomerulus and its ray, its straight part down the ray into the outer medulla; the thin limb down to the bend; up again, thin
+       below 40 % of the depth, thick above; the distal convoluted tubule back to touch its own glomerulus; then across to the
+       ray's collecting duct. n.path: the whole line; n.mark: where the coil, the bend and the ascending limb end on it */
+    var yP = DP * .1, yT = DP * .4;
     neph.forEach(function (n) {
-      var s = n.side, gx = n.gx, gy = n.gy, lx = gx + s * 9, ax = lx - s * 2.8, bot = n.depth, y, desc = [], asc = [];
-      /* the proximal convoluted tubule: from the capsule, two bends away from the stem, in the cortex */
-      var pct = [[gx + s * 3.6, gy + 1], [gx + s * 6, gy - 3.5], [gx + s * 9, gy - 2], [gx + s * 8.5, gy + 2.5], [gx + s * 11.5, gy + 4], [gx + s * 12.5, gy + .5], [lx + s * 1.5, gy + 6]];
-      for (y = gy + 10; y < bot - 3; y += 6) desc.push([cx(lx, y), y]);
-      var turn = [[cx(lx, bot - 1.5), bot - .5], [cx((lx + ax) / 2, bot + 1), bot + 1.3], [cx(ax, bot - 1.5), bot - .5]];
-      for (y = bot - 4; y > gy + 6; y -= 6) asc.push([cx(ax, y), y]);
-      /* the distal convoluted tubule: back beside its own glomerulus, one bend, then across to the collecting duct */
-      var dct = [[ax, gy + 5], [gx + s * 2, gy + 6], [gx - s, gy + 8.5], [gx + s * 3, gy + 11], [lerp(gx, n.ray, .5), gy + 11.5], [n.ray - s * 2.2, gy + 13]];
-      n.path = cr(pct.concat(desc, turn, asc, dct), false, 6);
+      var s = n.side, gx = n.gx, gy = n.gy, d = .5 + rnd() * 1.1, xd = n.ray - s * d, xa = xd + s * .45, bot = n.depth, y, q;
+      /* in the cortex the straight parts run in the ray, close to its duct; in the medulla the loops fill the whole width, so each
+         limb moves out across its half of the lobule over the first 4 mm */
+      var xdM = n.ray - s * (.4 + rnd() * (MM / 2 - .6));
+      function ld(y) { return y <= 0 ? xd : lerp(xd, xdM, ease(Math.min(1, y / 34))); }
+      function la(y) { return ld(y) + s * .45; }
+      var pts = [[gx + s * WID.corp * .5, gy + .15]], cls = [null];
+      function put(p, c) { pts.push(p); cls.push(c); }
+      var span = Math.abs(xd - gx) - WID.corp * .5, m = 6;
+      for (q = 1; q <= m; q++) put([gx + s * (WID.corp * .5 + span * q / (m + 1)), gy + (q % 2 ? -1 : 1) * (.6 + rnd() * .5)], 'pct');
+      put([xd, gy + 1.5], 'pct'); var iCoil = pts.length - 1;
+      var yEnd = Math.min(yP, bot - 3);
+      for (y = gy + 6; y < yEnd; y += 4) put([cx(ld(y), y), y], 'pct');
+      put([cx(ld(yEnd), yEnd), yEnd], 'pct');
+      for (y = yEnd + 5; y < bot - 1.5; y += 5) put([cx(ld(y), y), y], 'thin');
+      put([cx(ld(bot - 1), bot - 1), bot - 1], 'thin');
+      n.loopX = ld(bot) + s * .225;
+      put([cx(n.loopX, bot + .4), bot + .4], n.long ? 'thin' : 'thick'); var iBend = pts.length - 1;
+      put([cx(la(bot - 1), bot - 1), bot - 1], n.long ? 'thin' : 'thick');
+      if (n.long) { for (y = bot - 5; y > yT; y -= 5) put([cx(la(y), y), y], 'thin'); put([cx(la(yT), yT), yT], 'thin'); }
+      for (y = Math.min(bot - 5, yT - 5); y > gy + 3; y -= y > 12 ? 5 : 4) put([cx(la(y), y), y], 'thick');
+      put([xa, gy + 2.6], 'thick'); var iAsc = pts.length - 1;
+      put([(xa + gx) / 2 + s * .3, gy + 2.2], 'thick'); put([gx + s * WID.corp * .45, gy - .7], 'thick');
+      put([gx + s * .9, gy - 1.5], 'thick'); put([(gx + n.ray) / 2, gy - 1.9], 'thick'); put([n.ray - s * .15, gy - 2.3], 'thick');
+      /* smoothed, run by run (a run: the points of one part, with the point it starts from) */
+      var runs = [], path = [], mark = {}, i0 = 0;
+      for (var i = 1; i <= pts.length; i++) {
+        if (i === pts.length || cls[i] !== cls[i0 + 1]) {
+          var sm = cr(pts.slice(i0, i), false, 4); runs.push({ c: cls[i0 + 1], pts: sm });
+          [[iCoil, 'coil'], [iBend, 'bend'], [iAsc, 'asc']].forEach(function (mk) { if (mk[0] >= i0 && mk[0] <= i - 1 && mark[mk[1]] == null) mark[mk[1]] = path.length + (mk[0] - i0) * 4 - (path.length ? 1 : 0); });
+          path = path.concat(path.length ? sm.slice(1) : sm); i0 = i - 1;
+        }
+      }
+      n.runs = runs; n.path = path; n.mark = mark;
     });
-    /* the ducts, as a tree: each ray's duct runs down, two meet at 58 % of the depth and run on as one, and each pair opens at its
-       own place across the broad papilla (Daniel: "not as all ending in the same point") */
-    var yA = DP * .58, yB = DP * .84, ducts = [], ends = [];
+    /* the collecting ducts, as a tree: one down each ray; pairs join at half the depth, pairs of pairs at 72 %, and each four open at
+       their own place across the broad papilla (Daniel: "not as all ending in the same point") */
+    var yA = DP * .5, yB = DP * .72, ducts = [], ends = [];
+    function mid(i, k) { var g = Math.floor(i / k) * k, e = Math.min(rays.length - 1, g + k - 1); return (rays[g] + rays[e]) / 2; }
     rays.forEach(function (r, i) {
-      var pr = Math.floor(i / 2), m = (rays[pr * 2] + rays[Math.min(rays.length - 1, pr * 2 + 1)]) / 2, pts = [], y;
-      for (y = surf(r) + 6; y < yA - 10; y += 5) pts.push([cx(r, y), y]);
-      pts.push([cx(r, yA - 10), yA - 10], [cx(lerp(r, m, .5), yA), yA], [cx(m, yA + 10), yA + 10]);
-      for (y = yA + 16; y < yB - 8; y += 5) pts.push([cx(m, y), y]);
-      var xe = cx(m, yB) * .9, xr = (xe - P.dc) / P.RP, ye = P.dEnd + P.RP * P.DOME * Math.sqrt(Math.max(0, 1 - xr * xr)) - 2;
-      pts.push([cx(m, yB), yB], [lerp(cx(m, yB), xe, .6), lerp(yB, ye, .6)], [xe, ye]);
+      var m1 = mid(i, 2), m2 = mid(i, 4), pts = [], y;
+      for (y = surf(r) + 4; y < yA - 8; y += 6) pts.push([cx(r, y), y]);
+      pts.push([cx(r, yA - 8), yA - 8], [cx(lerp(r, m1, .5), yA), yA], [cx(m1, yA + 8), yA + 8]);
+      for (y = yA + 14; y < yB - 8; y += 6) pts.push([cx(m1, y), y]);
+      pts.push([cx(m1, yB - 8), yB - 8], [cx(lerp(m1, m2, .5), yB), yB], [cx(m2, yB + 8), yB + 8]);
+      var y3 = DP * .84, xe = cx(m2, y3) * .9, xr = (xe - P.dc) / P.RP, ye = P.dEnd + P.RP * P.DOME * Math.sqrt(Math.max(0, 1 - xr * xr)) - 2;
+      pts.push([cx(m2, y3), y3], [lerp(cx(m2, y3), xe, .6), lerp(y3, ye, .6)], [xe, ye]);
       if (!ends.some(function (e) { return Math.abs(e[0] - xe) < .5; })) ends.push([xe, ye]);
       ducts.push(cr(pts, false, 6));
     });
+    /* a point on a ray's collecting duct at the depth y (where a name points) */
+    function ductPt(ray, y) { var Q = ducts[rays.indexOf(ray)] || [[0, y]]; return Q.reduce(function (b, q) { return Math.abs(q[1] - y) < Math.abs(b[1] - y) ? q : b; }, Q[0]); }
     /* the nephron that is followed: a long-looped one near the middle, its coils to the right on the screen */
-    var trace = neph.reduce(function (b, n, k) { return n.long && n.side < 0 && (b < 0 || Math.abs(n.gx) < Math.abs(neph[b].gx)) ? k : b; }, -1);
+    var trace = neph.reduce(function (b, n, k) { return n.long && n.side < 0 && n.depth > DP * .62 && n.depth < DP * .8 && (b < 0 || Math.abs(n.gx) < Math.abs(neph[b].gx)) ? k : b; }, -1);
     /* the frame the move fills: the lobe with half a column each side, from the surface to below the papilla */
     var box = { x0: -H0 - 34, x1: H0 + 34, y0: -TC - 8, y1: DP + 48 };
-    return { P: P, G: G, DP: DP, H0: H0, hw: hw, cx: cx, stems: stems, rays: rays, neph: neph, ducts: ducts, ends: ends, yA: yA, yB: yB, trace: trace, box: box };
+    return { P: P, G: G, DP: DP, H0: H0, hw: hw, cx: cx, stems: stems, rays: rays, neph: neph, ducts: ducts, ends: ends, yA: yA, yB: yB, trace: trace, box: box, MM: MM, WID: WID, ductPt: ductPt };
   })();
 
   function lpoly(c, pts) { c.beginPath(); pts.forEach(function (q, i) { var g = LOBE.G(q[0], q[1]); if (i) c.lineTo(g[0], g[1]); else c.moveTo(g[0], g[1]); }); }
   function ltube(c, Q, w, fill, edge) { c.lineCap = 'round'; c.lineJoin = 'round'; lpoly(c, Q); c.strokeStyle = edge; c.lineWidth = w + (w < 1.2 ? .7 : .9); c.stroke(); lpoly(c, Q); c.strokeStyle = fill; c.lineWidth = w; c.stroke(); }
+  /* the lobe's nephrons, ducts and corpuscles as paths in the kidney's own units, made once: the followed nephron (and its duct)
+     apart from the others, each part by its width */
+  var LP = null;
+  function lobePaths() {
+    if (LP) return LP;
+    var L = LOBE, n0 = L.neph[L.trace];
+    function set() { return { pct: new Path2D(), thin: new Path2D(), thick: new Path2D(), cd0: new Path2D(), cd1: new Path2D(), cd2: new Path2D(), caps: new Path2D(), knots: new Path2D() }; }
+    function add(p, pts) { pts.forEach(function (q, i) { var g = L.G(q[0], q[1]); if (i) p.lineTo(g[0], g[1]); else p.moveTo(g[0], g[1]); }); }
+    LP = { all: set(), hi: set() };
+    L.neph.forEach(function (n, i) { var S = i === L.trace ? LP.hi : LP.all, g = L.G(n.gx, n.gy);
+      n.runs.forEach(function (r) { add(S[r.c], r.pts); });
+      S.caps.moveTo(g[0] + L.WID.corp / 2, g[1]); S.caps.arc(g[0], g[1], L.WID.corp / 2, 0, 7);
+      S.knots.moveTo(g[0] + L.WID.knot / 2, g[1]); S.knots.arc(g[0], g[1], L.WID.knot / 2, 0, 7); });
+    /* each duct in three widths: above the first join, between the joins, below the second */
+    L.ducts.forEach(function (Q, i) { var S = n0 && L.rays[i] === n0.ray ? LP.hi : LP.all, run = [Q[0]], k = 0;
+      function cls(y) { return y < L.yA ? 0 : y < L.yB ? 1 : 2; }
+      for (var j = 1; j < Q.length; j++) { var kj = cls((Q[j - 1][1] + Q[j][1]) / 2);
+        if (kj !== k) { add(S['cd' + k], run); run = [Q[j - 1]]; k = kj; } run.push(Q[j]); }
+      add(S['cd' + k], run); });
+    return LP;
+  }
+  /* one set drawn, every part its true width (W): a fine dark edge, then its amber, then the corpuscles. The followed nephron (glow
+     0..1) first gets a soft band of light, many times its own width, so that the eye finds a tubule this thin; the band is light,
+     not tubule, and the tubule itself keeps its real width */
+  function drawSet(c, S, glow) {
+    var W = LOBE.WID, parts = [['cd2', W.cd[2]], ['cd1', W.cd[1]], ['cd0', W.cd[0]], ['pct', W.pct], ['thick', W.thick], ['thin', W.thin]];
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (glow) { c.save(); c.shadowColor = 'rgba(255,200,90,' + glow.toFixed(3) + ')'; c.shadowBlur = 10 * glow;
+      parts.forEach(function (q) { c.strokeStyle = 'rgba(255,226,150,' + (.55 * glow).toFixed(3) + ')'; c.lineWidth = 2.6; c.stroke(S[q[0]]); });
+      c.fillStyle = 'rgba(255,226,150,' + (.5 * glow).toFixed(3) + ')'; c.lineWidth = 2.6; c.strokeStyle = c.fillStyle; c.fill(S.caps); c.stroke(S.caps); c.restore(); }
+    parts.forEach(function (q) { c.strokeStyle = glow ? '#5A3408' : 'rgba(138,84,22,.7)'; c.lineWidth = q[1] + .18; c.stroke(S[q[0]]); });
+    parts.forEach(function (q) { c.strokeStyle = glow ? '#FFD27A' : COL.tub; c.lineWidth = q[1]; c.stroke(S[q[0]]); });
+    c.fillStyle = COL.capsule; c.fill(S.caps); c.strokeStyle = COL.tubE; c.lineWidth = .12; c.stroke(S.caps);
+    c.fillStyle = COL.knot; c.fill(S.knots);
+  }
+  /* the many nephrons, drawn ONCE into a picture in the lobe's own units (K pixels a unit, enough for a retina screen and the
+     move into the lit nephron), then placed each frame: some 400 nephrons of a few hundred points each are too many to draw 25
+     times a second on a school laptop */
+  var MANY = null, K = 6;
+  function many() {
+    if (MANY) return MANY;
+    var L = LOBE, B = L.box, cv = document.createElement('canvas'), x0 = B.x0, y0 = B.y0;
+    cv.width = Math.ceil((B.x1 - B.x0) * K); cv.height = Math.ceil((B.y1 - B.y0) * K);
+    var g = cv.getContext('2d'), P = L.P, inv = [P.px[0], P.px[1], P.dir[0], P.dir[1]], det = inv[0] * inv[3] - inv[1] * inv[2];
+    /* the paths are in the kidney's units: undo the lobe's place in the kidney (G), so the picture stands in the lobe's own units */
+    g.setTransform(K, 0, 0, K, -x0 * K, -y0 * K);
+    g.transform(inv[3] / det, -inv[1] / det, -inv[2] / det, inv[0] / det, 0, 0); g.translate(-P.b[0], -P.b[1]);
+    drawSet(g, lobePaths().all, 0);
+    MANY = { cv: cv, x0: x0, y0: y0 };
+    return MANY;
+  }
   /* the lobe's own drawing over the kidney: a (its strength), o.hi (a nephron lit), o.dim (how far the others fade) */
   function drawLobe(c, a, o) {
     if (a <= 0) return; o = o || {};
-    var L = LOBE, hi = o.hi == null ? -1 : o.hi, dim = o.dim || 0;
+    var L = LOBE, hi = o.hi == null ? -1 : o.hi, dim = o.dim || 0, S = lobePaths(), lit = hi === L.trace ? dim : 0;
     c.save(); c.globalAlpha *= a;
     /* each small artery (red) and its vein (blue) up into the cortex, from the arches along the base */
     L.stems.forEach(function (st) { ltube(c, cr([[st.vx, -8], [st.vx, (st.top - 8) / 2], [st.vx, st.top]], false, 4), 1.5, COL.vein, COL.veinE);
       ltube(c, cr([[st.x, -2], [st.x, (st.top - 2) / 2], [st.x, st.top + 2]], false, 4), 1.2, COL.art, COL.artE); });
-    /* the collecting ducts: every edge, then every inside, wider below each join (so every join is one shape) */
-    function dw(y) { return y < L.yA ? 2 : y < L.yB ? 2.6 : 3.2; }
-    [0, 1].forEach(function (pass) { L.ducts.forEach(function (Q) {
-      for (var i = 1; i < Q.length; i++) { lpoly(c, [Q[i - 1], Q[i]]); c.lineCap = 'round'; c.strokeStyle = pass ? COL.tub : COL.tubE; c.lineWidth = dw(Q[i][1]) + (pass ? 0 : .8); c.stroke(); } }); });
-    L.neph.forEach(function (n, i) { if (i === hi) return; c.save(); c.globalAlpha *= 1 - .7 * dim; ltube(c, n.path, 1.05, COL.tub, COL.tubE); c.restore(); });
-    /* the nephron followed glows, and so does its collecting duct, down to the pelvis: the way its urine goes */
-    if (hi >= 0) { var nh = L.neph[hi], dq = L.ducts[L.rays.indexOf(nh.ray)];
-      c.save(); c.shadowColor = 'rgba(255,214,120,' + (.9 * dim) + ')'; c.shadowBlur = 14 * dim;
-      if (dq) ltube(c, dq, 2.4 + .4 * dim, COL.tub, COL.tubE);
-      ltube(c, nh.path, 1.05 + .5 * dim, COL.tub, COL.tubE); c.restore(); }
-    /* each glomerulus in its capsule, and its afferent arteriole from the stem */
-    L.neph.forEach(function (n, i) { var g = L.G(n.gx, n.gy); c.save(); if (i !== hi) c.globalAlpha *= 1 - .7 * dim;
-      ltube(c, cr([[n.stem.x, n.gy + 2], [(n.stem.x + n.gx) / 2, n.gy + 2.4], [n.gx - n.side * 2.4, n.gy + 1.6]], false, 4), .9, COL.art, COL.artE);
-      c.beginPath(); c.arc(g[0], g[1], 4.6, 0, 7); c.fillStyle = COL.capsule; c.fill(); c.strokeStyle = COL.tubE; c.lineWidth = .7; c.stroke();
-      c.beginPath(); c.arc(g[0], g[1], 3.3, 0, 7); c.fillStyle = COL.knot; c.fill(); c.strokeStyle = COL.artE; c.lineWidth = .45; c.stroke(); c.restore(); });
+    /* the others fade as one is followed; it, and its collecting duct down to the pelvis (the way its urine goes), glow */
+    var M = many(), P = L.P;
+    c.save(); c.globalAlpha *= .8 - .55 * lit;
+    c.save(); c.transform(P.px[0], P.px[1], P.dir[0], P.dir[1], P.b[0], P.b[1]); c.drawImage(M.cv, M.x0, M.y0, M.cv.width / K, M.cv.height / K); c.restore();
+    if (!lit) drawSet(c, S.hi, 0); c.restore();
+    if (lit) drawSet(c, S.hi, lit);
     /* urine: out of each duct's opening on the papilla, into the pelvis */
     L.ends.forEach(function (e) {
       var t0 = L.G(e[0], e[1] + 3), t1 = L.G(e[0] * 1.15, e[1] + 19), u = norm([t1[0] - t0[0], t1[1] - t0[1]]), nn = [-u[1], u[0]];
@@ -298,6 +393,7 @@
       c.beginPath(); c.moveTo(t1[0], t1[1]); c.lineTo(t1[0] - u[0] * 5 + nn[0] * 2.8, t1[1] - u[1] * 5 + nn[1] * 2.8); c.lineTo(t1[0] - u[0] * 5 - nn[0] * 2.8, t1[1] - u[1] * 5 - nn[1] * 2.8); c.closePath(); c.fillStyle = COL.urine; c.fill(); });
     c.restore();
   }
+
   /* a veil over everything but the lobe (the pyramid with half a column each side, the cortex above it, the pelvis under it) */
   var VEIL_PTS = (function () { var L = LOBE, pts = [], y, R = L.hw(L.DP - 30) + 16;
     for (y = -TC - 40; y <= 0; y += 4) pts.push([-(L.H0 + 16), y]);
@@ -335,7 +431,18 @@
     c.restore();
   }
 
-  global.ExKidney = { FRAME: FRAME, draw: draw, lobe: LOBE, cam: cam, scene: scene, pyr: pyr,
+  /* a scale bar of 5 mm under the lobe's left corner, for a drawing in which every part has its real size: through the camera k,
+     a (its strength), fs (its words' size in pixels) */
+  function scaleBar(c, k, a, fs) {
+    if (a <= .01) return;
+    var L = LOBE, b0 = k.lobePt(L.H0 + 26, L.DP + 38), b1 = k.lobePt(L.H0 + 26 - 5 * L.MM, L.DP + 38), mx = (b0[0] + b1[0]) / 2;
+    c.save(); c.globalAlpha *= a; c.strokeStyle = '#0E1D2E'; c.lineWidth = 2.2; c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(b0[0], b0[1]); c.lineTo(b1[0], b1[1]); [b0, b1].forEach(function (q) { c.moveTo(q[0], q[1] - 4); c.lineTo(q[0], q[1] + 4); }); c.stroke();
+    c.fillStyle = '#0E1D2E'; c.textAlign = 'center'; c.font = '600 ' + fs.toFixed(1) + 'px Inter, sans-serif'; c.textBaseline = 'bottom'; c.fillText('5 mm', mx, b0[1] - 5);
+    c.font = fs.toFixed(1) + 'px Inter, sans-serif'; c.textBaseline = 'top'; c.fillText('every part to scale', mx, b0[1] + 6); c.restore();
+  }
+
+  global.ExKidney = { FRAME: FRAME, draw: draw, lobe: LOBE, cam: cam, scene: scene, pyr: pyr, prepare: many, scaleBar: scaleBar,
     /* the renal artery and vein from outside the hilum inwards, and the ureter's middle line from the pelvis down: the ways a
        particle takes in station 1's kidney window (9 Dec 2026) */
     ways: { artIn: VES.artIn, veinIn: VES.veinIn, ureter: [[500, 492], [536, 496], [592, 518], [650, 580], [696, 660], [722, 760], [736, 880], [742, 1010]] },

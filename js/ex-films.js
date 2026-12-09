@@ -603,13 +603,13 @@
     title: 'From a kidney to a nephron',
     pills: [['n', 'Nephrons:']],
     aria: 'A kidney cut lengthways: the cortex, the medulla and the pelvis, with the ureter. One part of it, from the surface to the pelvis, is magnified: in the cortex, glomeruli beside small arteries; in the medulla, the loops of the tubules and the collecting ducts, which join and open into the pelvis. One nephron is followed: its glomerulus in the cortex, its loop into the medulla and back, then its collecting duct to the pelvis.',
-    credit: 'Drawn for this lab: a human kidney in the outline of the lamb’s kidney photographed in this station, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: only a few are drawn.',
+    credit: 'Drawn for this lab: a human kidney in the outline of the lamb’s kidney photographed in this station, after OpenStax Anatomy and Physiology 2e, Fig. 25.8 (CC BY 4.0). A kidney has about a million nephrons: the few hundred of one thin slice are drawn, every part at its real size.',
     M: [0, 5, 10, 16, 22],
     steps: [
       { t: 0, h: 'A kidney cut lengthways', p: [['ig', 'The outer region is the **cortex**; the inner region is the **medulla**. Urine leaves the kidney through the **ureter**.'], ['bey', 'In the middle of the kidney, urine collects in a space, the **pelvis**, before it enters the ureter.']] },
       { t: 5, h: 'One part, magnified', p: [['ig', 'One part of the kidney, from its surface to the pelvis, is magnified.']] },
       { t: 10, h: 'Where the nephrons are', p: [['ig', 'Each **nephron** starts in the **cortex**, with its **glomerulus**, and runs into the **medulla** and back to the cortex; its urine then flows through the medulla and leaves the kidney in the **ureter**.', 'card']] },
-      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Only a few are drawn here: each glomerulus is the start of one nephron.']] }
+      { t: 16, h: 'About a million', p: [['ig', 'Each kidney has about a **million nephrons**. Here, a few hundred are drawn, every part at its real size: each glomerulus is the start of one nephron.']] }
     ],
     make: function () {
       var W = 520, H = 560, X = global.ExKidney, F = X.FRAME, Lb = X.lobe, n = Lb.neph[Lb.trace];
@@ -628,6 +628,8 @@
             var R = cardR(); c.save(); D.rr(c, R.x, R.y, R.w, R.h, 12); c.clip(); c.fillStyle = '#FFFFFF'; c.fillRect(R.x, R.y, R.w, R.h);
             /* step 3 follows one nephron (the others fade), in the order of its words; step 4 shows them all again */
             X.scene(c, camAt(t), { hi: Lb.trace, dim: .85 * fin(t, 10) * (1 - fin(t, 16)) });
+            /* from the lobe on, every part has its real size: the scale bar says so */
+            X.scaleBar(c, camAt(t), fin(t, 9), A.wayFs(c));
             c.restore();
           });
         },
@@ -639,12 +641,12 @@
           function at(id, text, p, side) { return { id: id, text: text, x: p[0], y: p[1], side: side }; }
           var out = [at('bc', 'cortex', lp(Lb.H0 + 6, -30), 'L'), at('bm', 'medulla', lp(Lb.H0 * .42, Lb.DP * .55), 'L')];
           if (t >= 10 && t < 16) {
-            out.push(at('gl', 'glomerulus', lp(n.gx, n.gy - 4), 'T'));
-            if (t >= 11.4) out.push(at('lo', 'loop of the tubule', lp(Lb.cx(n.gx + n.side * 7.6, n.depth), n.depth + 1.5), 'R'));
-            if (t >= 13.2) out.push(at('du', 'collecting duct', lp(Lb.cx(n.ray, Lb.DP * .4), Lb.DP * .4), 'R'));
+            out.push(at('gl', 'glomerulus', lp(n.gx, n.gy - Lb.WID.corp / 2), 'T'));
+            if (t >= 11.4) out.push(at('lo', 'loop of the tubule', lp(Lb.cx(n.loopX, n.depth + .4), n.depth + .4), 'R'));
+            if (t >= 13.2) { var dq = Lb.ductPt(n.ray, Lb.DP * .4); out.push(at('du', 'collecting duct', lp(dq[0], dq[1]), 'R')); }
           }
           if (t >= 16.4) { var g = Lb.neph.reduce(function (b, m) { return !b || m.gy < b.gy || (m.gy === b.gy && m.gx > b.gx) ? m : b; }, null);
-            out.push(at('g4', 'glomeruli: one for each nephron', lp(g.gx, g.gy - 4), 'T')); }
+            out.push(at('g4', 'glomeruli: one for each nephron', lp(g.gx, g.gy - Lb.WID.corp / 2), 'T')); }
           return out;
         },
         read: function (t, pill) { pill('n', t < 10 ? 'in the cortex and the medulla' : t < 16 ? 'each starts in the cortex' : 'about 1 000 000 in each kidney', t >= 16 ? 'warm' : 'cool'); }
