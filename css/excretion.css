@@ -513,3 +513,9 @@ html[data-lab-tab="do"][data-prac-hide~="bar"] .viewcol #viewHost .vbar{visibili
 .memv__bar .memv__btn.memv__pause[aria-pressed="true"]{border-color:#F2B544;color:#F2B544}
 .memv__pause span{font-size:.8em;margin-right:3px}
 @media (max-width:1000px){.memv__bar .memv__btn.memv__pause{display:none}}
+/* Show again (station 4's micrographs): Pause's look, beside it at the row's end, in its place when Pause is gone */
+.memv__bar .memv__btn.memv__again{margin-left:6px;background:transparent;border:1px solid rgba(160,200,230,.55);box-shadow:none;font-weight:600;padding:3px 11px;opacity:.9}
+.memv__again span{font-size:.9em;margin-right:3px}
+.memv__bar .memv__btn.memv__pause[hidden],.memv__bar .memv__btn.memv__again[hidden]{display:none}
+.memv__bar .memv__pause[hidden]+.memv__again{margin-left:auto}
+@media (max-width:1000px){.memv__bar .memv__btn.memv__again{margin-left:auto}}
